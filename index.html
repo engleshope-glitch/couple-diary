@@ -1909,6 +1909,9 @@ var CoupleCore = (function () {
 var Drive = (function () {
   'use strict';
   var TOKEN_KEY = 'couple.google.token.v1';
+  /* 팝업을 쓸 수 없어 이 탭으로 넘어갔다가 돌아왔을 때를 표시해 두는 열쇠(v1.0.1) */
+  var PENDING_KEY = 'couple.google.pending';
+  var PENDING_TTL = 30 * 60 * 1000; /* 30분 안에 돌아온 승인만 복귀로 인정한다 */
   var DRIVE = 'https://www.googleapis.com/drive/v3';
   var UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
   var token = null;
@@ -1929,7 +1932,15 @@ var Drive = (function () {
       else window.sessionStorage.removeItem(TOKEN_KEY);
     } catch (e) {}
   }
-  function setToken(t) {
+  function setToken(t, expiresIn, scope) {
+    /* v1.0.1 · 해시 복귀에서는 setToken(access_token, expires_in) 형태도 받는다. */
+    if (typeof t === 'string') {
+      if (!t) { saveToken(null); return; }
+      var secs = parseInt(expiresIn, 10);
+      if (!(secs > 0)) secs = 3600;
+      saveToken({ value: t, exp: Date.now() + secs * 1000, scope: scope || '' });
+      return;
+    }
     if (!t || !t.value) { saveToken(null); return; }
     saveToken({ value: t.value, exp: +t.exp || (Date.now() + 3600 * 1000), scope: t.scope || '' });
   }
@@ -1958,6 +1969,35 @@ var Drive = (function () {
     return u.replace(/\/index\.html$/i, '/');
   }
 
+  /* 모바일 브라우저·PWA·WebView 인지 (v1.0.1)
+     이런 환경은 팝업 창의 주소를 읽지 못해 승인 후에도 연결이 안 된 것처럼 보인다.
+     그래서 팝업 대신 현재 탭에서 승인 화면으로 이동했다가 해시로 돌아오는 흐름을 쓴다. */
+  function isMobileClient() {
+    try {
+      var nav = window.navigator || {};
+      var ua = String(nav.userAgent || '');
+      if (/Android|iPhone|iPad|iPod|Mobile|Windows Phone|IEMobile|Opera Mini|SamsungBrowser/i.test(ua)) return true;
+      if (nav.standalone === true) return true;
+      if (window.matchMedia) {
+        if (window.matchMedia('(display-mode: standalone)').matches) return true;
+        if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+        if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+      }
+      /* iPadOS 13+ 데스크톱 모드: UA는 Macintosh 인데 터치가 있다 */
+      if (/Macintosh/i.test(ua) && (+nav.maxTouchPoints || 0) > 1) return true;
+      if ((+window.innerWidth || 0) > 0 && (+window.innerWidth || 0) <= 820) return true;
+      return false;
+    } catch (e) { return false; }
+  }
+
+  /* 같은 탭에서 승인 화면으로 갔다가 돌아오는 흐름 (v1.0.1) */
+  function startRedirect(auth) {
+    try {
+      window.sessionStorage.setItem(PENDING_KEY, JSON.stringify({ tab: 'photos', at: Date.now() }));
+    } catch (e) {}
+    window.location.assign(auth);
+  }
+
   /* 팝업 OAuth (implicit) — 자동 실행하지 않는다. 사용자가 버튼을 눌렀을 때만. */
   function connect(clientId, opts) {
     var o = opts || {};
@@ -1976,10 +2016,24 @@ var Drive = (function () {
         '&include_granted_scopes=true' +
         '&prompt=' + encodeURIComponent(o.prompt || 'select_account') +
         '&state=' + encodeURIComponent('couple-' + Date.now().toString(36));
+      /* 앱을 열 때 자동으로 실행되지 않는다. 'Google 연결' 버튼을 눌렀을 때만 여기로 온다.
+         모바일·PWA 에서는 팝업 주소를 읽을 수 없으므로 처음부터 현재 탭 리디렉션을 쓴다.
+         돌아오면 boot()의 parseGoogleReturn()이 해시를 읽어 토큰을 저장한다. */
+      var usePopup = o.mode === 'popup' ? true : (o.mode === 'redirect' ? false : !isMobileClient());
+      if (!usePopup) {
+        try { startRedirect(auth); }
+        catch (e) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
+        return;
+      }
       var w = null;
       try { w = window.open(auth, 'coupleGoogleAuth', 'width=500,height=660,menubar=no,toolbar=no'); }
-      catch (e) { reject(new Error('팝업을 열 수 없어요.')); return; }
-      if (!w) { reject(new Error('팝업이 차단됐어요. 브라우저에서 이 사이트의 팝업을 허용해 주세요.')); return; }
+      catch (e) { w = null; }
+      if (!w) {
+        /* 팝업이 차단됐을 때도 같은 탭 리디렉션으로 이어 간다. */
+        try { startRedirect(auth); }
+        catch (e) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
+        return;
+      }
       var started = Date.now();
       var timer = setInterval(function () {
         if (Date.now() - started > 180000) { clearInterval(timer); try { w.close(); } catch (e) {} reject(new Error('Google 로그인 시간이 지났어요. 다시 시도해 주세요.')); return; }
@@ -2011,6 +2065,66 @@ var Drive = (function () {
       }, 350);
       if (o.watchWindow && typeof o.watchWindow === 'function') o.watchWindow(w);
     });
+  }
+
+  /*
+   * 팝업 없이 이 탭으로 돌아온 승인 결과를 읽는다(v1.0.1).
+   * 모바일 브라우저·PWA·WebView 에서는 window.open 팝업의 주소를 읽지 못해
+   * "로그인이 끝났는데 연결이 안 된" 상태가 되기 쉽다. 그래서 돌아온 주소의 해시를 직접 해석한다.
+   * 반환: {ok:true, exp} | {ok:false, error} | null(처리할 해시가 없음)
+   */
+  function adoptHash(hash) {
+    var h = String(hash || '');
+    if (h.charAt(0) === '#') h = h.slice(1);
+    if (!h) return null;
+    /* #join=… 초대 링크 해시와 섞이지 않도록 OAuth 키를 먼저 구분한다. */
+    if (h.indexOf('join=') === 0) return null;
+    if (h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0) return null;
+    var q = {};
+    h.split('&').forEach(function (pair) {
+      var i = pair.indexOf('=');
+      if (i < 0) return;
+      var k = pair.slice(0, i), v = pair.slice(i + 1);
+      try { k = decodeURIComponent(k); } catch (e) {}
+      try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {}
+      q[k] = v;
+    });
+    if (q.access_token) {
+      var exp = Date.now() + (parseInt(q.expires_in, 10) || 3600) * 1000;
+      setToken(q.access_token, q.expires_in, q.scope || '');
+      return { ok: true, exp: exp };
+    }
+    if (q.error) {
+      return {
+        ok: false,
+        error: q.error === 'access_denied' ? 'Google 연결을 취소했어요.' : ('Google 오류: ' + q.error)
+      };
+    }
+    return null;
+  }
+
+  /* 복귀 표시를 읽는다. 탭 이름과 시각을 담아 두며, 오래된 표시는 버린다. */
+  function pendingReturn() {
+    try {
+      var raw = window.sessionStorage.getItem(PENDING_KEY);
+      if (!raw) return null;
+      var f = JSON.parse(raw);
+      if (!f || typeof f !== 'object') return null;
+      if (f.at && Date.now() - (+f.at) > PENDING_TTL) { clearPending(); return null; }
+      return f;
+    } catch (e) { return null; }
+  }
+
+  function hasPending() { return !!pendingReturn(); }
+
+  function takeReturn() {
+    var f = pendingReturn();
+    clearPending();
+    return f;
+  }
+
+  function clearPending() {
+    try { window.sessionStorage.removeItem(PENDING_KEY); } catch (e) {}
   }
 
   function headers(extra) {
@@ -2183,6 +2297,8 @@ var Drive = (function () {
   return {
     connect: connect, status: status, valid: valid, setToken: setToken, getToken: getToken,
     clearToken: clearToken, expiry: expiry, redirectUri: redirectUri,
+    adoptHash: adoptHash, hasPending: hasPending, clearPending: clearPending, takeReturn: takeReturn,
+    isMobileClient: isMobileClient, startRedirect: startRedirect,
     listFiles: listFiles, listFolders: listFolders, getFile: getFile, createFolder: createFolder, uploadFile: uploadFile,
     trashFile: trashFile, download: download, thumbUrl: thumbUrl, viewUrl: viewUrl, folderUrl: folderUrl
   };
@@ -3760,7 +3876,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.0 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + Supabase에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.0.1 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + Supabase에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -4827,6 +4943,30 @@ var App = (function () {
     if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (state.settings.theme === 'auto') applyTheme(); });
   }
 
+  /*
+   * 팝업 없이(또는 Android 앱의 브라우저에서) 승인을 마치고 돌아온 경우를 처리한다(v1.0.1).
+   * #access_token=… 이면 토큰을 저장하고 사진 탭으로 데려가며, #error=… 이면 이유를 알려 준다.
+   */
+  function parseGoogleReturn() {
+    var pending = null;
+    var res = null;
+    try { pending = Drive.takeReturn(); } catch (e) { pending = null; }
+    try { res = Drive.adoptHash(location.hash); } catch (e) { res = null; }
+    if (!res) return;
+    /* 주소창에 남은 #access_token=…/#error=… 는 즉시 지운다. (뒤로가기·공유로 토큰이 새지 않게) */
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (res.ok) {
+      /* 돌아온 뒤 폴더 목록과 파일 목록을 새로 받는다. */
+      dm.loadedAt = 0;
+      setTab((pending && pending.tab) || 'photos');
+      renderPhotos();
+      toast('Google에 연결했어요');
+      if (state.settings.driveFolder && state.settings.driveFolder.id) loadPhotos(true);
+    } else {
+      toast(res.error || 'Google 연결을 하지 못했어요');
+    }
+  }
+
   /* ------------------------------ 시작 ------------------------------ */
   function boot() {
     state = loadState();
@@ -4851,6 +4991,13 @@ var App = (function () {
       state.meta.welcome = false;
       save({ remote: true });
       setTimeout(function () { toast('예시 데이터로 채워 두었어요 · 설정에서 비울 수 있어요'); }, 500);
+    }
+    /* 첫 실행의 예시 안내보다 연결 안내가 남도록 복귀 처리는 마지막에 한다. */
+    parseGoogleReturn();
+    /* 페이지를 다시 읽지 않고 해시만 바뀌거나(일부 모바일 브라우저) 뒤로가기로 되살아난 경우도 처리한다. */
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('hashchange', function () { parseGoogleReturn(); });
+      window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) parseGoogleReturn(); });
     }
   }
 
