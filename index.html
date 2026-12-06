@@ -274,23 +274,25 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .cal-cell.today .cd:after{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--rose-deep);margin-left:3px;vertical-align:2px}
 .cal-cell.sel.today{background:linear-gradient(155deg,color-mix(in srgb,var(--blush) 90%,#fff),var(--rose-soft) 70%,color-mix(in srgb,var(--lavender) 55%,var(--card)))}
 .cal-cell.dday::before{content:"💗";position:absolute;top:2px;right:3px;font-size:8px;opacity:.85}
-.cal-cell .dots{display:flex;gap:2.5px;flex-wrap:wrap;justify-content:center;max-width:100%;margin-top:auto;padding-top:2px}
-.cal-cell .dot{width:5px;height:5px;border-radius:50%;background:var(--c);flex:none}
-.cal-cell .ev-1{display:none;max-width:100%;font-size:9.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;opacity:.9}
-.cal-cell .more{font-size:8.5px;font-weight:800;color:var(--muted)}
-.cal-cell .cnt{position:absolute;bottom:2px;right:4px;font-size:8px;font-weight:800;color:var(--muted)}
-.cal-week[data-lanes="1"] .cal-cell{min-height:72px}
-.cal-week[data-lanes="2"] .cal-cell{min-height:87px}
-.cal-week[data-lanes="3"] .cal-cell{min-height:102px}
-.cal-week[data-lanes="1"] .ev-1,.cal-week[data-lanes="2"] .ev-1,.cal-week[data-lanes="3"] .ev-1{display:none}
-.cal-bars{position:absolute;left:0;right:0;top:23px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:5px;row-gap:2px;grid-auto-rows:13px;pointer-events:none}
-.cal-bar{pointer-events:auto;display:flex;align-items:center;gap:4px;min-width:0;height:13px;margin:0 1px;padding:0 5px;border-radius:3px;background:color-mix(in srgb,var(--c,var(--rose)) 34%,var(--card));border-left:2px solid var(--c,var(--rose));color:var(--ink);font-size:9px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+/* v1.0.2 · 달력 칸 — 다일 막대와 하루 일정 칩을 같은 레인(줄)에 쌓는다 */
+.cal-week{--lrow:13px;--lgap:2px;--ltop:23px;--lcount:0}
+.cal-cell{min-height:max(56px,calc(var(--ltop) + var(--lcount) * (var(--lrow) + var(--lgap)) + 16px))}
+.cal-bars{position:absolute;left:0;right:0;top:var(--ltop);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:5px;row-gap:var(--lgap);grid-auto-rows:var(--lrow);pointer-events:none}
+.cal-bar{pointer-events:auto;display:flex;align-items:center;gap:3px;min-width:0;height:var(--lrow);margin:0 1px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--c,var(--rose)) 34%,var(--card));border-left:2px solid var(--c,var(--rose));color:var(--ink);font-size:9px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;line-height:1.25}
 .cal-bar .b-t{overflow:hidden;text-overflow:ellipsis}
 .cal-bar.cap-s{border-top-left-radius:7px;border-bottom-left-radius:7px}
 .cal-bar.cap-e{border-top-right-radius:7px;border-bottom-right-radius:7px}
 .cal-bar.cap-s{border-left-width:2px}
 .cal-bar:not(.cap-s){border-left-width:0;padding-left:2px}
-.cal-bar-more{position:absolute;right:2px;bottom:1px;font-size:8px;font-weight:800;color:var(--muted);pointer-events:none}
+.cal-bar.one{pointer-events:none;border-radius:5px;padding:0 4px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--rose)) 30%,transparent)}
+.cal-bar.one{border-left-width:2px}
+/* v1.0.2 · 아래 줄이 비어 있는 칸은 2줄까지 펼쳐 제목을 읽게 한다 (일정수첩 v1.13과 같은 방식) */
+.cal-bar[data-room="1"]{height:auto;min-height:var(--lrow);max-height:calc(var(--lrow) * 2 + var(--lgap));align-self:start;padding-top:0;white-space:normal}
+.cal-bar[data-room="1"] .b-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2}
+.cal-over{pointer-events:none;display:flex;align-items:center;justify-content:center;height:var(--lrow);margin:0 1px;border-radius:5px;background:color-mix(in srgb,var(--muted) 15%,var(--card-2));color:var(--muted);font-size:9px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+:root[data-theme="dark"] .cal-bar{background:color-mix(in srgb,var(--c,var(--rose)) 28%,var(--card-2))}
+:root[data-theme="dark"] .cal-bar.one{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--rose)) 45%,transparent)}
+:root[data-theme="dark"] .cal-over{background:color-mix(in srgb,var(--muted) 20%,var(--card-2));color:var(--ink-2)}
 .cal-legend{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
 .cal-legend span{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);font-weight:700}
 .cal-legend i{width:6px;height:6px;border-radius:50%;background:var(--c)}
@@ -633,19 +635,16 @@ details.adv[open] summary:after{content:"▴"}
   .rv-grid{grid-template-columns:1fr 1fr 1fr}
   .memo-grid{grid-template-columns:1fr 1fr 1fr}
   .side-col{position:sticky;top:110px}
-  .cal-cell{min-height:72px;justify-content:flex-start}
-  .cal-cell .ev-1{display:block;font-size:10px}
-  .cal-week[data-lanes="0"] .cal-cell{min-height:76px}
-  .cal-week[data-lanes="1"] .cal-cell{min-height:90px}
-  .cal-week[data-lanes="2"] .cal-cell{min-height:105px}
-  .cal-week[data-lanes="3"] .cal-cell{min-height:120px}
-  .cal-bar{height:14px;font-size:9.5px}
-  .cal-bars{grid-auto-rows:14px;top:25px}
+  .cal-week{--lrow:14px;--ltop:25px}
+  .cal-cell{min-height:max(74px,calc(var(--ltop) + var(--lcount) * (var(--lrow) + var(--lgap)) + 18px));justify-content:flex-start}
+  .cal-bar{font-size:9.5px}
   .photo-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 @media(max-width:370px){
-  .cal-cell{min-height:52px;border-radius:11px;padding:4px 2px}
+  .cal-week{--lrow:12px;--ltop:21px}
+  .cal-cell{min-height:max(50px,calc(var(--ltop) + var(--lcount) * (var(--lrow) + var(--lgap)) + 14px));border-radius:11px;padding:4px 2px}
   .cal-cell .cd{font-size:11.5px}
+  .cal-bar{font-size:8.5px;padding:0 3px;gap:2px}
   .cal-cells,.cal-bars,.cal-grid-head{gap:4px;column-gap:4px}
   .card{padding:13px}
   .modal-body{padding-left:14px;padding-right:14px}
@@ -2900,43 +2899,65 @@ var App = (function () {
   }
 
   /* ------------------------------ 달력 ------------------------------ */
-  function weekBars(evs, cells) {
+  /* v1.0.2 · 하루짜리 일정도 날짜 칸 안에 분류 색 파스텔 칩(제목 포함)으로 표시한다.
+     다일 막대와 같은 레인(줄) 배치를 쓰므로 서로 겹치지 않고, 3줄을 넘으면 +n 으로 접는다. */
+  var CAL_MAX_LANES = 3;
+  function weekLanes(evs, cells) {
     var ws = cells[0].key, we = cells[6].key;
-    var list = evs.filter(function (e) { return C.eventIsRange(e) && e.date <= we && C.eventEnd(e) >= ws; });
+    var list = evs.filter(function (e) { return e.date <= we && C.eventEnd(e) >= ws; });
     list.sort(function (a, b) {
       var as = a.date < ws ? ws : a.date, bs = b.date < ws ? ws : b.date;
       if (as !== bs) return as < bs ? -1 : 1;
+      var ar = C.eventIsRange(a), br = C.eventIsRange(b);
+      if (ar !== br) return ar ? -1 : 1;                       /* 여러 날 막대를 위 레인에 */
       var ae = C.eventEnd(a) > we ? we : C.eventEnd(a);
       var be = C.eventEnd(b) > we ? we : C.eventEnd(b);
-      if (ae === be) return 0;
-      return ae > be ? -1 : 1;
+      if (ae !== be) return ae > be ? -1 : 1;                  /* 긴 일정 먼저 */
+      var aa = !a.time, ba = !b.time;
+      if (aa !== ba) return aa ? -1 : 1;                       /* 종일 일정 먼저 */
+      var at = a.time || '99:99', bt = b.time || '99:99';      /* 같은 길이면 이른 시간 먼저 */
+      if (at !== bt) return at < bt ? -1 : 1;
+      return (a.createdAt || '') < (b.createdAt || '') ? -1 : 1;
     });
-    var lanes = [[], [], []];
+    var used = [];
     var bars = [];
-    var overflow = 0;
+    var over = [0, 0, 0, 0, 0, 0, 0];
     list.forEach(function (e) {
-      var s = C.dayDiff(ws, e.date < ws ? ws : e.date);
-      var en = C.dayDiff(ws, C.eventEnd(e) > we ? we : C.eventEnd(e));
-      if (s < 0) s = 0;
-      if (en > 6) en = 6;
-      var lane = -1;
-      for (var i = 0; i < 3; i += 1) {
+      var from = e.date < ws ? ws : e.date;
+      var to = C.eventEnd(e) > we ? we : C.eventEnd(e);
+      if (from > to) return;
+      var s = C.dayDiff(ws, from), en = C.dayDiff(ws, to);
+      var lane = 0;
+      for (;;) {
+        if (!used[lane]) { used[lane] = [false, false, false, false, false, false, false]; break; }
         var free = true;
-        for (var j = 0; j < lanes[i].length; j += 1) {
-          if (!(en < lanes[i][j].s || s > lanes[i][j].e)) { free = false; break; }
-        }
-        if (free) { lane = i; lanes[i].push({ s: s, e: en }); break; }
+        for (var c = s; c <= en; c += 1) { if (used[lane][c]) { free = false; break; } }
+        if (free) break;
+        lane += 1;
       }
-      if (lane < 0) { overflow += 1; return; }
-      bars.push({ e: e, s: s, en: en, lane: lane, capS: e.date >= ws, capE: C.eventEnd(e) <= we });
+      for (var c2 = s; c2 <= en; c2 += 1) used[lane][c2] = true;
+      if (lane >= CAL_MAX_LANES) {
+        for (var d = s; d <= en; d += 1) over[d] += 1;
+        return;
+      }
+      bars.push({ e: e, s: s, en: en, lane: lane, single: !C.eventIsRange(e),
+                  capS: e.date >= ws, capE: C.eventEnd(e) <= we });
     });
-    var used = 0;
-    for (var k = 0; k < lanes.length; k += 1) if (lanes[k].length) used = k + 1;
-    return { bars: bars, lanes: used, overflow: overflow };
+    /* 바로 아래 줄이 이 칸에서 비어 있으면 1칸짜리 칩만 2줄까지 펼친다(다일 막대는 가로가 넓어 1줄 유지) */
+    bars.forEach(function (b) {
+      var room = b.single;
+      for (var c = b.s; c <= b.en; c += 1) {
+        if (over[c] || (used[b.lane + 1] && used[b.lane + 1][c])) { room = false; break; }
+      }
+      b.room = room;
+    });
+    var lanes = Math.min(used.length, CAL_MAX_LANES);
+    var extra = 0;
+    for (var i = 0; i < 7; i += 1) if (over[i]) extra = 1;
+    return { bars: bars, lanes: lanes, extra: extra, over: over };
   }
 
-  function calCellHtml(cell, evs, todayKey, ddayKeys) {
-    var single = evs.filter(function (e) { return !C.eventIsRange(e); });
+  function calCellHtml(cell, total, todayKey, ddayKeys) {
     var cls = 'cal-cell';
     if (!cell.inMonth) cls += ' out';
     if (cell.dow === 0) cls += ' sun';
@@ -2944,15 +2965,8 @@ var App = (function () {
     if (cell.key === todayKey) cls += ' today';
     if (cell.key === ui.selected) cls += ' sel';
     if (ddayKeys[cell.key]) cls += ' dday';
-    var dots = single.slice(0, 4).map(function (e) {
-      return '<i class="dot" style="--c:' + esc(catOf(e.cat).color) + '"></i>';
-    }).join('');
-    var more = single.length > 4 ? '<span class="more">+' + (single.length - 4) + '</span>' : '';
-    var first = single.length ? '<span class="ev-1">' + esc(single[0].title) + '</span>' : '';
-    var total = evs.length;
     return '<button class="' + cls + '" type="button" data-act="cal-day" data-date="' + cell.key + '" aria-label="' + esc(C.formatDateKo(cell.key)) + (total ? ' 일정 ' + total + '개' : '') + '" aria-pressed="' + (cell.key === ui.selected ? 'true' : 'false') + '">' +
-      '<span class="cd">' + cell.day + '</span>' + first +
-      (dots ? '<span class="dots">' + dots + '</span>' : '') + more + '</button>';
+      '<span class="cd">' + cell.day + '</span></button>';
   }
 
   function renderCalendar() {
@@ -2978,24 +2992,38 @@ var App = (function () {
     grid.innerHTML = weeks.map(function (cells) {
       var ws = cells[0].key, we = cells[6].key;
       var weekEvs = filtered.filter(function (e) { return e.date <= we && C.eventEnd(e) >= ws; });
-      var wb = weekBars(weekEvs, cells);
+      var wl = weekLanes(weekEvs, cells);
       var cellsHtml = cells.map(function (cell) {
-        var evs = byDate[cell.key] || [];
         // 다일 일정도 그 날에 포함해서 개수에 넣는다
-        var rangeHere = weekEvs.filter(function (e) { return C.eventIsRange(e) && C.eventCovers(e, cell.key); });
-        var merged = evs.slice();
-        rangeHere.forEach(function (e) { if (merged.indexOf(e) < 0) merged.push(e); });
-        return calCellHtml(cell, merged, t, ddayKeys);
+        var merged = (byDate[cell.key] || []).slice();
+        weekEvs.forEach(function (e) { if (C.eventCovers(e, cell.key) && merged.indexOf(e) < 0) merged.push(e); });
+        return calCellHtml(cell, merged.length, t, ddayKeys);
       }).join('');
-      var barsHtml = wb.bars.map(function (b) {
+      var barsHtml = wl.bars.map(function (b) {
         var c = catOf(b.e.cat);
-        return '<button class="cal-bar' + (b.capS ? ' cap-s' : '') + (b.capE ? ' cap-e' : '') + '" type="button" data-act="edit-event" data-id="' + esc(b.e.id) + '" style="grid-column:' + (b.s + 1) + ' / span ' + (b.en - b.s + 1) + ';grid-row:' + (b.lane + 1) + ';--c:' + esc(c.color) + '" title="' + esc(b.e.title) + ' · ' + esc(C.formatRangeKo(b.e.date, b.e.end)) + '">' +
+        var tip = b.e.title + ' · ' + (b.single
+          ? C.formatDateKo(b.e.date) + (b.e.time ? ' ' + b.e.time : '')
+          : C.formatRangeKo(b.e.date, b.e.end) + (b.e.time ? ' ' + b.e.time : ''));
+        var pos = 'grid-column:' + (b.s + 1) + ' / span ' + (b.en - b.s + 1) + ';grid-row:' + (b.lane + 1) +
+          (b.room ? ' / span 2' : '') + ';--c:' + esc(c.color);
+        var room = b.room ? ' data-room="1"' : '';
+        // 하루 일정 칩은 제목만 — 좁은 칸에서 분류 색이 분류를 알려 주고 글자를 더 보여 준다
+        // 보기 전용(span)이라 칸을 누르면 날짜가 선택되고, 더블터치는 그대로 일정 추가
+        if (b.single) return '<span class="cal-bar one"' + room + ' style="' + pos + '" title="' + esc(tip) + '">' +
+          '<span class="b-t">' + esc(b.e.title) + '</span></span>';
+        return '<button class="cal-bar' + (b.capS ? ' cap-s' : '') + (b.capE ? ' cap-e' : '') + '"' + room + ' type="button" data-act="edit-event" data-id="' + esc(b.e.id) + '" style="' + pos + '" title="' + esc(tip) + '">' +
           '<span class="b-t">' + esc(c.emoji + ' ' + b.e.title) + '</span></button>';
       }).join('');
-      return '<div class="cal-week" data-lanes="' + wb.lanes + '">' +
+      var overHtml = '';
+      if (wl.extra) {
+        overHtml = cells.map(function (cell, i) {
+          if (!wl.over[i]) return '';
+          return '<span class="cal-over" style="grid-column:' + (i + 1) + ';grid-row:' + (wl.lanes + 1) + '" aria-hidden="true">+' + wl.over[i] + '</span>';
+        }).join('');
+      }
+      return '<div class="cal-week" data-lanes="' + wl.lanes + '" style="--lcount:' + (wl.lanes + wl.extra) + '">' +
         '<div class="cal-cells">' + cellsHtml + '</div>' +
-        (barsHtml ? '<div class="cal-bars">' + barsHtml + '</div>' : '') +
-        (wb.overflow ? '<span class="cal-bar-more">+' + wb.overflow + '</span>' : '') +
+        ((barsHtml || overHtml) ? '<div class="cal-bars">' + barsHtml + overHtml + '</div>' : '') +
         '</div>';
     }).join('');
 
@@ -3876,7 +3904,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.0.1 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + Supabase에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.0.2 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + Supabase에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
