@@ -1,0 +1,21 @@
+{
+  "name": "우리 둘 · 커플 다이어리",
+  "short_name": "우리 둘",
+  "description": "둘만의 일정·할일·위시리스트·여행 리뷰·사진·메모를 한곳에 담는 커플 다이어리",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#fdf6f1",
+  "theme_color": "#fdf6f1",
+  "categories": ["lifestyle", "productivity", "photo"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

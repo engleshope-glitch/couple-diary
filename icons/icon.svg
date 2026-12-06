@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="우리 둘">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffe0cf"/>
+      <stop offset="0.5" stop-color="#ffd6e0"/>
+      <stop offset="1" stop-color="#e6ddf8"/>
+    </linearGradient>
+    <radialGradient id="h" cx="0.35" cy="0.2" r="0.9">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#fff4f7"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <ellipse cx="170" cy="110" rx="260" ry="170" fill="#ffffff" opacity=".16"/>
+  <path d="M256 420 C 188 370 108 309 108 217 C 108 166 147 130 194 130 C 223 130 247 145 256 167 C 265 145 289 130 318 130 C 365 130 404 166 404 217 C 404 309 324 370 256 420 Z" fill="url(#h)" opacity=".97"/>
+  <path d="M256 384 C 208 347 148 299 148 226 C 148 190 176 164 207 164 C 230 164 249 179 256 199 C 263 179 282 164 305 164 C 336 164 364 190 364 226 C 364 299 304 347 256 384 Z" fill="#f4a3b6" opacity=".38"/>
+</svg>
