@@ -371,7 +371,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .done-toggle.on .switch:after{transform:translateX(14px)}
 .todo-blank{text-align:center;padding:26px 12px;color:var(--muted);font-size:13px;line-height:1.7}
 .todo-blank .big{font-size:28px;display:block;margin-bottom:8px;opacity:.85}
-.who-filter{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.who-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;overflow:visible;padding-bottom:2px}
 .who-filter::-webkit-scrollbar{display:none}
 
 /* ---------- wish ---------- */
@@ -517,6 +517,8 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .cat-row .nm{flex:1;min-width:0;font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cat-row .em{font-size:15px;flex:none}
 .cat-row .icon-btn.sm{box-shadow:none}
+.ord-btn{width:24px;height:24px;border-radius:8px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font-size:11px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none;padding:0}
+.ord-btn:disabled{opacity:.32}
 .rating-picker{display:flex;gap:1px;align-items:center}
 .rating-picker button{width:32px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:21px;color:var(--line-2);line-height:1}
 .rating-picker button.on{color:#efb75e}
@@ -900,7 +902,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.0';
+  var APP_VERSION = '1.1.1';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   var DEFAULT_GOOGLE_CLIENT_ID = '1035873579295-r59plmgjokvp48kdruqh8a7lnkckb58h.apps.googleusercontent.com';
@@ -915,13 +917,18 @@ var CoupleCore = (function () {
   ];
   var CAT_COLORS = ['#f4a3b6', '#f3c877', '#8fd2bd', '#b9a5e8', '#efad8f', '#9ec7f0', '#f7b7a3', '#c3d98a', '#e2a9d8', '#8fd0d8', '#f0c48a', '#d7a3b8'];
   var PLACE_CATS = [
-    { key: 'stay',   label: '숙소',       emoji: '🏨', css: 'cat-anniv' },
-    { key: 'food',   label: '맛집',       emoji: '🍽️', css: 'cat-etc' },
-    { key: 'cafe',   label: '카페',       emoji: '☕', css: 'cat-kids' },
-    { key: 'outing', label: '나들이·키즈', emoji: '🎡', css: 'cat-trip' },
-    { key: 'etc',    label: '기타',       emoji: '📍', css: 'cat-date' }
+    { key: 'stay',   label: '숙소',        emoji: '🏨', color: '#b9a5e8' },
+    { key: 'food',   label: '맛집',        emoji: '🍽️', color: '#efad8f' },
+    { key: 'cafe',   label: '카페',        emoji: '☕', color: '#f3c877' },
+    { key: 'outing', label: '나들이·키즈', emoji: '🎡', color: '#8fd2bd' },
+    { key: 'etc',    label: '기타',        emoji: '📍', color: '#f4a3b6' }
   ];
+  var PLACE_COLORS = CAT_COLORS;
   var WHO_KEYS = ['a', 'b', 'together', 'kids'];
+  var PERSON_FIELDS = { a: 'personA', b: 'personB', together: 'personTogether', kids: 'personKids' };
+  var PERSON_TITLES = { a: '나', b: '상대', together: '함께', kids: '아이들' };
+  var PERSON_DEFAULTS = { a: '진현', b: '자기', together: '함께', kids: '아이들' };
+  var PERSON_EMOJIS = ['🙂', '💑', '👶', '🐶', '🐱', '👨‍👩‍👧', '👵', '🧑‍🤝‍🧑'];
   var REVISITS = [
     { key: 'again', label: '또 가고 싶어요' },
     { key: 'kids',  label: '아이들과 추천' },
@@ -1129,17 +1136,30 @@ var CoupleCore = (function () {
     return list[list.length - 1] || DEFAULT_CATS[4];
   }
   function category(cats, key) { return byKey(cats && cats.length ? cats : DEFAULT_CATS, key); }
-  function placeCat(key) { return byKey(PLACE_CATS, key); }
+  function placeCat(key, list) {
+    var src = (list && list.length) ? list : PLACE_CATS;
+    var i;
+    for (i = 0; i < src.length; i += 1) if (src[i].key === key) return src[i];
+    for (i = 0; i < src.length; i += 1) if (src[i].key === 'etc') return src[i];
+    return src[src.length - 1] || PLACE_CATS[4];
+  }
+  function personOf(people, key) {
+    var src = people || [];
+    for (var i = 0; i < src.length; i += 1) if (src[i].key === key) return src[i];
+    return null;
+  }
   function revisitLabel(key) {
     for (var i = 0; i < REVISITS.length; i += 1) if (REVISITS[i].key === key) return REVISITS[i].label;
     return REVISITS[0].label;
   }
-  function whoLabel(settings, key) {
+  function whoLabel(settings, key, people) {
+    var hit = personOf(people, key);
+    if (hit) return hit.label;
     var s = settings || {};
-    if (key === 'a') return s.personA || '진현';
-    if (key === 'b') return s.personB || '자기';
-    if (key === 'kids') return s.personKids || '아이들';
-    return s.personTogether || '함께';
+    if (key === 'a') return s.personA || PERSON_DEFAULTS.a;
+    if (key === 'b') return s.personB || PERSON_DEFAULTS.b;
+    if (key === 'kids') return s.personKids || PERSON_DEFAULTS.kids;
+    return s.personTogether || PERSON_DEFAULTS.together;
   }
 
   /* ---------------------------- 일정 ---------------------------- */
@@ -1249,11 +1269,12 @@ var CoupleCore = (function () {
       revisit: 'again'
     };
   }
-  function reviewStats(reviews) {
+  function reviewStats(reviews, placeCats) {
     var list = reviews || [];
+    var src = (placeCats && placeCats.length) ? placeCats : PLACE_CATS;
     var sum = 0;
     var byCat = {};
-    PLACE_CATS.forEach(function (c) { byCat[c.key] = 0; });
+    src.forEach(function (c) { byCat[c.key] = 0; });
     list.forEach(function (r) {
       sum += r.rating || 0;
       byCat[r.cat] = (byCat[r.cat] || 0) + 1;
@@ -1266,10 +1287,10 @@ var CoupleCore = (function () {
       again: list.filter(function (r) { return r.revisit !== 'once'; }).length
     };
   }
-  function matchReview(rv, query) {
+  function matchReview(rv, query, placeCats) {
     var q = String(query || '').trim().toLowerCase();
     if (!q) return true;
-    var c = placeCat(rv.cat);
+    var c = placeCat(rv.cat, placeCats);
     var hay = [rv.title, rv.region, rv.memo, c.label, c.emoji, revisitLabel(rv.revisit)].join(' ').toLowerCase();
     return hay.indexOf(q) >= 0;
   }
@@ -1357,6 +1378,68 @@ var CoupleCore = (function () {
     return out;
   }
 
+  /* 장소 리뷰 · 위시 종류 — 기본 5종에서 출발해 추가·수정·삭제·순서를 기억한다. */
+  function normalizePlaceCats(raw) {
+    var src = arr(raw);
+    var out = [];
+    var seen = {};
+    src.forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      var key = clean(c.key, 20).toLowerCase();
+      if (!/^[a-z][a-z0-9_-]{0,19}$/.test(key) || seen[key]) return;
+      var label = clean(c.label, 14);
+      if (!label) return;
+      seen[key] = 1;
+      out.push({
+        key: key,
+        label: label,
+        emoji: clean(c.emoji, 8) || '📍',
+        color: safeColor(c.color, PLACE_COLORS[out.length % PLACE_COLORS.length])
+      });
+    });
+    if (!out.length) {
+      return PLACE_CATS.map(function (c) { return { key: c.key, label: c.label, emoji: c.emoji, color: c.color }; });
+    }
+    if (out.length > 12) out = out.slice(0, 12);
+    var hasEtc = out.some(function (c) { return c.key === 'etc'; });
+    if (!hasEtc) {
+      var base = placeCat('etc');
+      out.push({ key: 'etc', label: base.label, emoji: base.emoji, color: base.color });
+    }
+    return out;
+  }
+
+  /* 사람(담당) — 기본 4명의 이름은 설정(나·상대·함께·아이들)에서 오고, 추가한 사람은 자기 이름을 갖는다. */
+  function normalizePeople(raw, settings) {
+    var s = settings || {};
+    var src = arr(raw);
+    var out = [];
+    var seen = {};
+    src.forEach(function (p) {
+      if (!p || typeof p !== 'object') return;
+      var key = clean(p.key, 20).toLowerCase();
+      if (!/^[a-z][a-z0-9_-]{0,19}$/.test(key) || seen[key]) return;
+      var label = clean(p.label, 12);
+      if (!label) return;
+      seen[key] = 1;
+      out.push({ key: key, label: label, emoji: clean(p.emoji, 8), color: safeColor(p.color, '') });
+    });
+    if (!out.length) {
+      out = WHO_KEYS.map(function (k) {
+        return { key: k, label: clean(s[PERSON_FIELDS[k]], 10) || PERSON_DEFAULTS[k], emoji: '', color: '' };
+      });
+    }
+    /* 기본 4명은 이름을 항상 설정과 맞춘다(설정의 ‘우리 이름 · 호칭’과 한 곳에서 관리). */
+    out.forEach(function (p) {
+      if (PERSON_FIELDS[p.key]) p.label = clean(s[PERSON_FIELDS[p.key]], 10) || PERSON_DEFAULTS[p.key];
+    });
+    if (out.length > 12) out = out.slice(0, 12);
+    if (!personOf(out, 'together')) {
+      out.push({ key: 'together', label: clean(s.personTogether, 10) || PERSON_DEFAULTS.together, emoji: '', color: '' });
+    }
+    return out;
+  }
+
   function normalizeSettings(s0, src) {
     var s = s0 && typeof s0 === 'object' ? s0 : {};
     var folder = s.driveFolder && typeof s.driveFolder === 'object' ? s.driveFolder : {};
@@ -1389,6 +1472,9 @@ var CoupleCore = (function () {
       createdAt: str(metaSrc.createdAt, now),
       updatedAt: str(metaSrc.updatedAt, now),
       settingsUpdatedAt: str(metaSrc.settingsUpdatedAt, str(metaSrc.updatedAt, now)),
+      catsUpdatedAt: str(metaSrc.catsUpdatedAt, str(metaSrc.updatedAt, now)),
+      placeCatsUpdatedAt: str(metaSrc.placeCatsUpdatedAt, str(metaSrc.updatedAt, now)),
+      peopleUpdatedAt: str(metaSrc.peopleUpdatedAt, str(metaSrc.updatedAt, now)),
       sample: bool(metaSrc.sample),
       seeded: bool(metaSrc.seeded),
       welcome: bool(metaSrc.welcome),
@@ -1396,6 +1482,8 @@ var CoupleCore = (function () {
     };
     var settings = normalizeSettings(src.settings, src);
     var cats = normalizeCats(src.cats);
+    var placeCats = normalizePlaceCats(src.placeCats);
+    var people = normalizePeople(src.people, settings);
 
     var ids = {};
     function idOf(v, p) {
@@ -1431,6 +1519,8 @@ var CoupleCore = (function () {
 
     var catKeys = {};
     cats.forEach(function (c) { catKeys[c.key] = 1; });
+    var placeKeys = placeCats.map(function (c) { return c.key; });
+    var whoKeys = people.map(function (p) { return p.key; });
 
     var events = [];
     arr(src.events).forEach(function (e) {
@@ -1449,7 +1539,7 @@ var CoupleCore = (function () {
         time: normalizeTime(e.time),
         title: title,
         cat: catKeys[cat] ? cat : 'etc',
-        who: oneOf(e.who, WHO_KEYS, 'together'),
+        who: oneOf(e.who, whoKeys, 'together'),
         memo: clean(e.memo, 400),
         createdAt: st.createdAt,
         updatedAt: st.updatedAt
@@ -1465,7 +1555,7 @@ var CoupleCore = (function () {
       todos.push({
         id: idOf(t.id, 'td'),
         text: text,
-        who: oneOf(t.who, WHO_KEYS, 'together'),
+        who: oneOf(t.who, whoKeys, 'together'),
         due: parseDateKey(t.due) || '',
         done: bool(t.done),
         doneAt: bool(t.done) ? str(t.doneAt, '') : '',
@@ -1483,7 +1573,7 @@ var CoupleCore = (function () {
       wishes.push({
         id: idOf(w.id, 'ws'),
         title: title,
-        cat: oneOf(w.cat, ['stay', 'food', 'cafe', 'outing', 'etc'], 'etc'),
+        cat: oneOf(w.cat, placeKeys, 'etc'),
         region: clean(w.region, 40),
         link: safeUrl(w.link),
         memo: clean(w.memo, 400),
@@ -1507,7 +1597,7 @@ var CoupleCore = (function () {
       reviews.push({
         id: idOf(r.id, 'rv'),
         title: title,
-        cat: oneOf(r.cat, ['stay', 'food', 'cafe', 'outing', 'etc'], 'etc'),
+        cat: oneOf(r.cat, placeKeys, 'etc'),
         visitedOn: parseDateKey(r.visitedOn) || todayKey(),
         region: clean(r.region, 40),
         rating: rating,
@@ -1579,6 +1669,8 @@ var CoupleCore = (function () {
       meta: meta,
       settings: settings,
       cats: cats,
+      placeCats: placeCats,
+      people: people,
       ddays: ddays,
       events: events,
       todos: todos,
@@ -1591,7 +1683,7 @@ var CoupleCore = (function () {
   }
 
   function emptyState() {
-    return normalizeData({ settings: {}, cats: DEFAULT_CATS, meta: { createdAt: nowIso(), sample: false, settingsUpdatedAt: nowIso() } });
+    return normalizeData({ settings: {}, cats: DEFAULT_CATS, placeCats: PLACE_CATS, meta: { createdAt: nowIso(), sample: false, settingsUpdatedAt: nowIso() } });
   }
 
   /* ---------------------------- 예시 데이터 ---------------------------- */
@@ -1704,6 +1796,16 @@ var CoupleCore = (function () {
     }
     return out;
   }
+  /* 목록 자체의 수정 시각을 따로 기억해, 분류·종류·사람을 고친 쪽이 이긴다. */
+  function pickListStamped(L, R, remoteNewer, key, stampKey) {
+    var lt = String(L.meta[stampKey] || '');
+    var rt = String(R.meta[stampKey] || '');
+    var takeRemote = rt > lt || (rt === lt && remoteNewer);
+    var pick = takeRemote ? R[key] : L[key];
+    var other = takeRemote ? L[key] : R[key];
+    if (!(pick && pick.length)) pick = other || [];
+    return { list: pick, stamp: takeRemote ? rt : lt };
+  }
   function mergeState(local, remote) {
     var L = normalizeData(local);
     var R = normalizeData(remote);
@@ -1711,7 +1813,15 @@ var CoupleCore = (function () {
     var newer = remoteNewer ? R : L;
     var out = JSON.parse(JSON.stringify(newer));
     out.settings = mergeSettings(L.settings, R.settings, L.meta.settingsUpdatedAt, R.meta.settingsUpdatedAt, L.settings);
-    out.cats = (remoteNewer && R.cats.length) ? R.cats : L.cats;
+    [['cats', 'catsUpdatedAt'], ['placeCats', 'placeCatsUpdatedAt'], ['people', 'peopleUpdatedAt']].forEach(function (pair) {
+      var picked = pickListStamped(L, R, remoteNewer, pair[0], pair[1]);
+      out[pair[0]] = picked.list;
+      out.meta[pair[1]] = picked.stamp;
+    });
+    /* 기본 4명의 이름은 합쳐진 설정을 따른다. */
+    (out.people || []).forEach(function (p) {
+      if (PERSON_FIELDS[p.key]) p.label = out.settings[PERSON_FIELDS[p.key]] || PERSON_DEFAULTS[p.key];
+    });
     var tomb = mergeTombstones(L.tombstones, R.tombstones);
     out.tombstones = tomb;
     LIST_KEYS.forEach(function (k) { out[k] = mergeList(L[k], R[k], tomb); });
@@ -1772,7 +1882,7 @@ var CoupleCore = (function () {
     if (t === 'all' || t === 'event') {
       var evs = sortEvents(state.events).filter(function (e) {
         var c = category(state.cats, e.cat);
-        return match(query, [e.title, e.memo, c.label, c.emoji, whoLabel(state.settings, e.who), e.date, formatDotDate(e.date)]);
+        return match(query, [e.title, e.memo, c.label, c.emoji, whoLabel(state.settings, e.who, state.people), e.date, formatDotDate(e.date)]);
       }).map(function (e) {
         var c = category(state.cats, e.cat);
         return {
@@ -1791,22 +1901,22 @@ var CoupleCore = (function () {
     }
     if (t === 'all' || t === 'todo') {
       var todos = sortTodos(state.todos).filter(function (x) {
-        return match(query, [x.text, whoLabel(state.settings, x.who), x.done ? '완료' : '']);
+        return match(query, [x.text, whoLabel(state.settings, x.who, state.people), x.done ? '완료' : '']);
       }).map(function (x) {
-        return { kind: 'todo', id: x.id, icon: x.done ? '✅' : '⬜', title: x.text, snippet: whoLabel(state.settings, x.who) + (x.due ? ' · 마감 ' + formatShortDay(x.due) : ''), date: x.due ? formatDotDate(x.due) : '' };
+        return { kind: 'todo', id: x.id, icon: x.done ? '✅' : '⬜', title: x.text, snippet: whoLabel(state.settings, x.who, state.people) + (x.due ? ' · 마감 ' + formatShortDay(x.due) : ''), date: x.due ? formatDotDate(x.due) : '' };
       });
       var wishes = sortWishes(state.wishes).filter(function (w) {
-        var c = placeCat(w.cat);
+        var c = placeCat(w.cat, state.placeCats);
         return match(query, [w.title, w.region, w.memo, c.label, c.emoji, w.status === 'visited' ? '다녀왔어요' : '가고 싶어요']);
       }).map(function (w) {
-        var c = placeCat(w.cat);
+        var c = placeCat(w.cat, state.placeCats);
         return { kind: 'wish', id: w.id, icon: c.emoji, title: w.title, snippet: [w.region, c.label, w.memo].filter(Boolean).join(' · '), date: w.status === 'visited' ? '다녀옴' : '위시' };
       });
       push('todo', '✅ 할일 · ✨ 위시', '✅', todos.concat(wishes));
     }
     if (t === 'all' || t === 'review') {
-      var rvs = sortReviews(state.reviews).filter(function (r) { return matchReview(r, query); }).map(function (r) {
-        var c = placeCat(r.cat);
+      var rvs = sortReviews(state.reviews).filter(function (r) { return matchReview(r, query, state.placeCats); }).map(function (r) {
+        var c = placeCat(r.cat, state.placeCats);
         return { kind: 'review', id: r.id, icon: c.emoji, title: r.title, snippet: [r.region, c.label, '★' + r.rating, r.memo].filter(Boolean).join(' · '), date: formatDotDate(r.visitedOn) };
       });
       push('review', '🏨 장소 리뷰', '🏨', rvs);
@@ -1821,9 +1931,9 @@ var CoupleCore = (function () {
     }
     if (t === 'all' || t === 'photo') {
       var phs = sortPhotos(state.photos).filter(function (p) {
-        return match(query, [p.name, p.desc, whoLabel(state.settings, p.by), p.takenAt, formatDotDate(p.takenAt)]);
+        return match(query, [p.name, p.desc, whoLabel(state.settings, p.by, state.people), p.takenAt, formatDotDate(p.takenAt)]);
       }).map(function (p) {
-        return { kind: 'photo', id: p.id, icon: '📸', title: p.name, snippet: [p.desc, whoLabel(state.settings, p.by)].filter(Boolean).join(' · '), date: p.takenAt ? formatDotDate(p.takenAt) : '' };
+        return { kind: 'photo', id: p.id, icon: '📸', title: p.name, snippet: [p.desc, whoLabel(state.settings, p.by, state.people)].filter(Boolean).join(' · '), date: p.takenAt ? formatDotDate(p.takenAt) : '' };
       });
       push('photo', '📸 사진', '📸', phs);
     }
@@ -1862,8 +1972,9 @@ var CoupleCore = (function () {
   return {
     APP_ID: APP_ID, APP_VERSION: APP_VERSION, VERSION: VERSION, STORE_KEY: STORE_KEY,
     DEFAULT_GOOGLE_CLIENT_ID: DEFAULT_GOOGLE_CLIENT_ID, GOOGLE_SCOPE: GOOGLE_SCOPE,
-    DEFAULT_CATS: DEFAULT_CATS, CAT_COLORS: CAT_COLORS, PLACE_CATS: PLACE_CATS,
-    WHO_KEYS: WHO_KEYS, REVISITS: REVISITS, NOTE_COLORS: NOTE_COLORS, THEMES: THEMES,
+    DEFAULT_CATS: DEFAULT_CATS, CAT_COLORS: CAT_COLORS, PLACE_CATS: PLACE_CATS, PLACE_COLORS: PLACE_COLORS,
+    WHO_KEYS: WHO_KEYS, PERSON_FIELDS: PERSON_FIELDS, PERSON_TITLES: PERSON_TITLES, PERSON_DEFAULTS: PERSON_DEFAULTS, PERSON_EMOJIS: PERSON_EMOJIS,
+    REVISITS: REVISITS, NOTE_COLORS: NOTE_COLORS, THEMES: THEMES,
     WEEKDAYS: WEEKDAYS, LIST_KEYS: LIST_KEYS,
     uid: uid, uuid: uuid, pad2: pad2, ymd: ymd, todayKey: todayKey, nowIso: nowIso,
     parseDateKey: parseDateKey, dateFromKey: dateFromKey, dayDiff: dayDiff, addDays: addDays, dowIndex: dowIndex,
@@ -1871,7 +1982,7 @@ var CoupleCore = (function () {
     monthLabel: monthLabel, monthKey: monthKey, monthGrid: monthGrid, weekRanges: weekRanges, addMonths: addMonths,
     normalizeTime: normalizeTime, formatTime: formatTime, chunk: chunk,
     ddayInfo: ddayInfo, planDday: planDday, sortDdays: sortDdays, yearlyTarget: yearlyTarget,
-    category: category, placeCat: placeCat, revisitLabel: revisitLabel, whoLabel: whoLabel,
+    category: category, placeCat: placeCat, personOf: personOf, revisitLabel: revisitLabel, whoLabel: whoLabel,
     eventEnd: eventEnd, eventCovers: eventCovers, eventIsRange: eventIsRange,
     filterEvents: filterEvents, sortEvents: sortEvents, groupEventsByDate: groupEventsByDate,
     eventsOn: eventsOn, upcomingEvents: upcomingEvents,
@@ -1880,7 +1991,7 @@ var CoupleCore = (function () {
     matchReview: matchReview, stars: stars,
     escapeHtml: escapeHtml, safeUrl: safeUrl, clean: clean, safeColor: safeColor,
     parseDriveFolderId: parseDriveFolderId, normalizeSupabaseUrl: normalizeSupabaseUrl,
-    normalizeCats: normalizeCats, normalizeData: normalizeData, emptyState: emptyState, sampleData: sampleData,
+    normalizeCats: normalizeCats, normalizePlaceCats: normalizePlaceCats, normalizePeople: normalizePeople, normalizeData: normalizeData, emptyState: emptyState, sampleData: sampleData,
     mergeState: mergeState, mergeTombstones: mergeTombstones, browserSameData: sameData, sameData: sameData,
     searchAll: searchAll, exportPayload: exportPayload, parseImport: parseImport
   };
@@ -2914,6 +3025,7 @@ var App = (function () {
     loadedAt: 0
   };
   var installPrompt = null;
+  var PERSON_INPUT = { a: 'setA', b: 'setB', together: 'setTogether', kids: 'setKids' };
 
   /* ------------------------------ 도우미 ------------------------------ */
   function $(id) { return document.getElementById(id); }
@@ -2940,10 +3052,23 @@ var App = (function () {
   function nowIso() { return C.nowIso(); }
   function today() { return C.todayKey(); }
   function catOf(key) { return C.category(state.cats, key); }
+  function placeOf(key) { return C.placeCat(key, state.placeCats); }
+  function whoName(key) { return C.whoLabel(state.settings, key, state.people); }
+  function whoText(key) { var p = personOf(key); return (p && p.emoji ? p.emoji + ' ' : '') + whoName(key); }
+  function defaultPlaceKey(prefer) {
+    if (prefer && state.placeCats.some(function (c) { return c.key === prefer; })) return prefer;
+    return (state.placeCats[0] || {}).key || 'etc';
+  }
+  function personOf(key) { return C.personOf(state.people, key); }
   function whoOpts(selected) {
-    return C.WHO_KEYS.map(function (k) {
-      return '<option value="' + k + '"' + (k === selected ? ' selected' : '') + '>' + esc(C.whoLabel(state.settings, k)) + '</option>';
+    return state.people.map(function (p) {
+      return '<option value="' + esc(p.key) + '"' + (p.key === selected ? ' selected' : '') + '>' +
+        esc(p.emoji ? p.emoji + ' ' + p.label : p.label) + '</option>';
     }).join('');
+  }
+  /* 목록(분류·종류·사람)을 고쳤을 때 — 그 목록의 수정 시각과 문서 시각을 남긴다. */
+  function touchList(name) {
+    state.meta[name + 'UpdatedAt'] = nowIso();
   }
   function myWho() {
     var p = find('photos', '') || null;
@@ -3265,8 +3390,10 @@ var App = (function () {
     }
     var whoBox = $('whoChips');
     if (whoBox) {
-      whoBox.innerHTML = C.WHO_KEYS.map(function (k) {
-        return '<button class="chip who' + (ui.who.indexOf(k) >= 0 ? ' on' : '') + '" type="button" data-act="who" data-who="' + k + '">' + esc(C.whoLabel(state.settings, k)) + '</button>';
+      ui.who = ui.who.filter(function (k) { return !!personOf(k); });
+      whoBox.innerHTML = state.people.map(function (p) {
+        return '<button class="chip who' + (ui.who.indexOf(p.key) >= 0 ? ' on' : '') + '" type="button" data-act="who" data-who="' + esc(p.key) + '">' +
+          esc((p.emoji ? p.emoji + ' ' : '') + p.label) + '</button>';
       }).join('') + (ui.who.length ? '<button class="chip" type="button" data-act="who-clear">초기화</button>' : '');
     }
   }
@@ -3318,7 +3445,7 @@ var App = (function () {
       '<div class="ev-body"><div class="ev-t">' + esc(e.title) +
         (e.time ? '<span class="ev-time">' + esc(C.formatTime(e.time)) + '</span>' : '') +
         (range ? '<span class="ev-range">' + esc(C.formatRangeKo(e.date, e.end)) + '</span>' : '') +
-        '<span class="ev-who">' + esc(C.whoLabel(state.settings, e.who)) + '</span></div>' +
+        '<span class="ev-who">' + esc(whoText(e.who)) + '</span></div>' +
         (e.memo ? '<div class="ev-memo">' + esc(e.memo) + '</div>' : '') +
       '</div>' +
       '<div class="ev-acts"><button type="button" data-act="edit-event" data-id="' + esc(e.id) + '" aria-label="수정">' + ic('edit') + '</button>' +
@@ -3373,10 +3500,14 @@ var App = (function () {
     if (sel) sel.innerHTML = whoOpts(sel.value || 'together');
     var wf = $('todoWhoFilter');
     if (wf) {
+      ui.whoFilter = ui.whoFilter === 'all' ? 'all' : (personOf(ui.whoFilter) ? ui.whoFilter : 'all');
       wf.innerHTML = '<button class="chip' + (ui.whoFilter === 'all' ? ' on' : '') + '" type="button" data-act="todo-who" data-who="all">전체</button>' +
-        C.WHO_KEYS.map(function (k) {
-          return '<button class="chip' + (ui.whoFilter === k ? ' on' : '') + '" type="button" data-act="todo-who" data-who="' + k + '">' + esc(C.whoLabel(state.settings, k)) + '</button>';
-        }).join('');
+        state.people.map(function (p) {
+          return '<button class="chip' + (ui.whoFilter === p.key ? ' on' : '') + '"' +
+            (p.color ? ' style="--c:' + esc(p.color) + '"' : '') +
+            ' type="button" data-act="todo-who" data-who="' + esc(p.key) + '">' + esc((p.emoji ? p.emoji + ' ' : '') + p.label) + '</button>';
+        }).join('') +
+        '<button class="chip" type="button" data-act="manage-people" aria-label="사람 · 담당 관리">⚙ 담당</button>';
     }
     var stats = C.todoStats(state.todos);
     var bar = $('todoBar');
@@ -3394,7 +3525,7 @@ var App = (function () {
         return '<li class="todo-item' + (t.done ? ' done' : '') + '" data-id="' + esc(t.id) + '">' +
           '<button class="todo-check" type="button" data-act="todo-check" data-id="' + esc(t.id) + '" aria-label="' + (t.done ? '완료 취소' : '완료') + '" aria-pressed="' + (t.done ? 'true' : 'false') + '">' + ic('check') + '</button>' +
           '<div class="todo-body"><div class="todo-text">' + esc(t.text) + '</div>' +
-          '<div class="todo-meta"><span class="badge who">' + esc(C.whoLabel(state.settings, t.who)) + '</span>' + dueBadge(t.due) + '</div></div>' +
+          '<div class="todo-meta"><span class="badge who">' + esc(whoText(t.who)) + '</span>' + dueBadge(t.due) + '</div></div>' +
           '<div class="todo-acts"><button type="button" data-act="edit-todo" data-id="' + esc(t.id) + '" aria-label="수정">' + ic('edit') + '</button>' +
           '<button type="button" data-act="del-todo" data-id="' + esc(t.id) + '" aria-label="삭제">' + ic('trash') + '</button></div></li>';
       }).join('') : '<li class="todo-blank"><span class="big">🌷</span>' + (state.todos.length && ui.hideDone ? '완료한 일만 남았어요!<br>아래에서 다시 볼 수 있어요' : '아직 할 일이 없어요.<br>함께 챙길 일을 적어 보세요') + '</li>';
@@ -3414,7 +3545,7 @@ var App = (function () {
     var dueEl = $('todoDue');
     state.todos.push({
       id: C.uid('td'), text: text,
-      who: whoSel ? whoSel.value : 'together',
+      who: (whoSel && personOf(whoSel.value)) ? whoSel.value : 'together',
       due: dueEl ? (C.parseDateKey(dueEl.value) || '') : '',
       done: false, doneAt: '', createdAt: nowIso(), updatedAt: nowIso()
     });
@@ -3443,7 +3574,7 @@ var App = (function () {
     var box = $('wishList');
     if (!box) return;
     box.innerHTML = list.length ? list.map(function (w) {
-      var c = C.placeCat(w.cat);
+      var c = placeOf(w.cat);
       var reviewed = !!find('reviews', w.reviewId);
       var actions = '';
       if (w.status === 'want') {
@@ -3465,38 +3596,40 @@ var App = (function () {
   }
 
   /* ------------------------------ 리뷰 ------------------------------ */
-  function placeAccent(cat) {
-    return cat === 'stay' ? '#b9a5e8' : (cat === 'food' ? '#efad8f' : (cat === 'cafe' ? '#f3c877' : (cat === 'outing' ? '#8fd2bd' : '#f4a3b6')));
-  }
   function renderReviews() {
     var chips = $('reviewChips');
     if (chips) {
-      var stats = C.reviewStats(state.reviews);
+      var stats = C.reviewStats(state.reviews, state.placeCats);
       chips.innerHTML = '<button class="chip' + (ui.reviewFilter === 'all' ? ' on' : '') + '" type="button" data-act="review-filter" data-val="all">전체 ' + stats.count + '</button>' +
-        C.PLACE_CATS.map(function (c) {
+        state.placeCats.map(function (c) {
           var n = stats.byCat[c.key] || 0;
-          return '<button class="chip' + (ui.reviewFilter === c.key ? ' on' : '') + '" type="button" data-act="review-filter" data-val="' + c.key + '">' + esc(c.emoji + ' ' + c.label) + (n ? ' ' + n : '') + '</button>';
-        }).join('');
+          return '<button class="chip' + (ui.reviewFilter === c.key ? ' on' : '') + '" type="button" data-act="review-filter" data-val="' + esc(c.key) + '">' + esc(c.emoji + ' ' + c.label) + (n ? ' ' + n : '') + '</button>';
+        }).join('') +
+        '<button class="chip" type="button" data-act="manage-place" aria-label="리뷰 종류 관리">⚙ 종류</button>';
     }
     var box = $('reviewList');
     if (!box) return;
+    if (ui.reviewFilter !== 'all' && !state.placeCats.some(function (c) { return c.key === ui.reviewFilter; })) ui.reviewFilter = 'all';
     var list = C.sortReviews(state.reviews).filter(function (r) {
       if (ui.reviewFilter !== 'all' && r.cat !== ui.reviewFilter) return false;
-      return C.matchReview(r, ui.reviewQuery);
+      return C.matchReview(r, ui.reviewQuery, state.placeCats);
     });
-    var stats2 = C.reviewStats(state.reviews);
-    fill($('reviewStats'), '<span>기록 <b>' + stats2.count + '</b>곳</span><span>숙소 <b>' + stats2.stays + '</b>곳</span><span>평균 <b>★ ' + stats2.avg.toFixed(1) + '</b></span><span>또 가고 싶은 곳 <b>' + stats2.again + '</b>곳</span>');
+    var stats2 = C.reviewStats(state.reviews, state.placeCats);
+    var topCat = state.placeCats[0];
+    fill($('reviewStats'), '<span>기록 <b>' + stats2.count + '</b>곳</span>' +
+      (topCat ? '<span>' + esc(topCat.label) + ' <b>' + (stats2.byCat[topCat.key] || 0) + '</b>곳</span>' : '') +
+      '<span>평균 <b>★ ' + stats2.avg.toFixed(1) + '</b></span><span>또 가고 싶은 곳 <b>' + stats2.again + '</b>곳</span>');
     if (!list.length) {
       box.innerHTML = '<div class="rv-blank">' + (state.reviews.length ? '조건에 맞는 리뷰가 없어요' : '🏨 다녀온 숙소·맛집·카페를 남겨 보세요.<br>룸타입·주차·조식·아이들 편의를 적어 두면 다음 예약이 편해요') + '</div>';
       return;
     }
     box.innerHTML = list.map(function (r) {
-      var c = C.placeCat(r.cat);
+      var c = placeOf(r.cat);
       var on = Math.max(0, Math.min(5, Math.round(r.rating || 0)));
       var starHtml = '';
       for (var i = 1; i <= 5; i += 1) starHtml += i <= on ? '★' : '<span class="off">★</span>';
       var tagCls = r.revisit === 'once' ? 'once' : (r.revisit === 'kids' ? 'kids' : 'again');
-      return '<article class="rv" data-id="' + esc(r.id) + '" style="--accent-c:' + placeAccent(r.cat) + '">' +
+      return '<article class="rv" data-id="' + esc(r.id) + '" style="--accent-c:' + esc(c.color) + '">' +
         '<div class="rv-top-row"><span class="rv-emoji">' + esc(c.emoji) + '</span><div style="min-width:0;flex:1">' +
         '<h3 class="rv-title">' + esc(r.title) + '</h3>' +
         '<div class="rv-sub"><span class="rv-stars">' + starHtml + '<b>' + r.rating + '.0</b></span><span>' + esc(c.label) + '</span>' +
@@ -3504,7 +3637,7 @@ var App = (function () {
         (r.region ? '<span>📍 ' + esc(r.region) + '</span>' : '') + '</div></div></div>' +
         (r.memo ? '<p class="rv-memo">' + esc(r.memo) + '</p>' : '') +
         '<div class="rv-foot"><div class="rv-tags"><span class="tag ' + tagCls + '">' + esc(C.revisitLabel(r.revisit)) + '</span>' +
-        '<span class="tag">' + esc(C.whoLabel(state.settings, r.author)) + ' 기록</span>' +
+        '<span class="tag">' + esc(whoText(r.author)) + ' 기록</span>' +
         (r.link ? '<a class="wish-link" href="' + esc(r.link) + '" target="_blank" rel="noopener noreferrer">지도·참고' + ic('link') + '</a>' : '') + '</div>' +
         '<div class="rv-acts"><button type="button" data-act="edit-review" data-id="' + esc(r.id) + '" aria-label="수정">' + ic('edit') + '</button>' +
         '<button type="button" data-act="del-review" data-id="' + esc(r.id) + '" aria-label="삭제">' + ic('trash') + '</button></div></div></article>';
@@ -3544,8 +3677,7 @@ var App = (function () {
       if (ui.photoFilter === 'a' || ui.photoFilter === 'b') return p.by === ui.photoFilter;
       return true;
     });
-  }
-  function myWho() { return state.settings.me === 'b' ? 'b' : 'a'; }
+  }  function myWho() { return state.settings.me === 'b' ? 'b' : 'a'; }
   function fmtSize(n) {
     var b = Number(n) || 0;
     if (!b) return '';
@@ -3598,7 +3730,7 @@ var App = (function () {
         '<span class="ph-fallback">' + (isVideo ? '🎬' : '🖼️') + '</span>' +
         '<img src="' + esc(Drive.thumbUrl(p.fileId, 400)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' +
         (isVideo ? '<span class="ph-who">▶ 동영상</span>' : '') +
-        (isVideo ? '' : '<span class="ph-who">' + esc(C.whoLabel(state.settings, p.by)) + '</span>') +
+        (isVideo ? '' : '<span class="ph-who">' + esc(whoText(p.by)) + '</span>') +
         (p.takenAt ? '<span class="ph-date">' + esc(p.takenAt.slice(5).replace('-', '.')) + '</span>' : '') +
         '</button>';
     }).join('');
@@ -3623,11 +3755,13 @@ var App = (function () {
   function renderPhotoChips() {
     var box = $('photoChips');
     if (!box) return;
-    var a = state.photos.filter(function (p) { return p.by === 'a'; }).length;
-    var b = state.photos.filter(function (p) { return p.by === 'b'; }).length;
+    if (ui.photoFilter !== 'all' && !personOf(ui.photoFilter)) ui.photoFilter = 'all';
+    var counts = { a: 0, b: 0 };
+    state.photos.forEach(function (p) { counts[p.by] = (counts[p.by] || 0) + 1; });
     box.innerHTML = '<button class="chip' + (ui.photoFilter === 'all' ? ' on' : '') + '" type="button" data-act="photo-filter" data-val="all">전체 ' + state.photos.length + '</button>' +
-      '<button class="chip' + (ui.photoFilter === 'a' ? ' on' : '') + '" type="button" data-act="photo-filter" data-val="a">' + esc(state.settings.personA) + ' ' + a + '</button>' +
-      '<button class="chip' + (ui.photoFilter === 'b' ? ' on' : '') + '" type="button" data-act="photo-filter" data-val="b">' + esc(state.settings.personB) + ' ' + b + '</button>';
+      ['a', 'b'].filter(function (k) { return !!personOf(k); }).map(function (k) {
+        return '<button class="chip' + (ui.photoFilter === k ? ' on' : '') + '" type="button" data-act="photo-filter" data-val="' + k + '">' + esc(whoName(k)) + ' ' + (counts[k] || 0) + '</button>';
+      }).join('');
   }
 
   async function loadPhotos(silent) {
@@ -3898,7 +4032,7 @@ var App = (function () {
       img.alt = p.name;
       img.src = Drive.thumbUrl(p.fileId, 1600);
     }
-    fill($('lbMeta'), '<span>' + esc(C.whoLabel(state.settings, p.by)) + '</span>' +
+    fill($('lbMeta'), '<span>' + esc(whoText(p.by)) + '</span>' +
       (p.takenAt ? '<span>· ' + esc(C.formatDotDate(p.takenAt)) + '</span>' : '') +
       (p.size ? '<span>· ' + esc(fmtSize(p.size)) + '</span>' : '') +
       ((p.w && p.h) ? '<span>· ' + p.w + '×' + p.h + '</span>' : '') +
@@ -4001,6 +4135,14 @@ var App = (function () {
     $('settingsSheet').hidden = false;
     document.body.classList.add('no-scroll');
   }
+  /* 설정의 해당 카드(분류·종류·사람)로 바로 데려간다. */
+  function openSettingsAt(cardId) {
+    openSettings();
+    setTimeout(function () {
+      var el = cardId ? $(cardId) : null;
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+    }, 80);
+  }
   function closeSettings() {
     ui.settingsOpen = false;
     $('settingsSheet').hidden = true;
@@ -4068,23 +4210,52 @@ var App = (function () {
           '</form>' +
           '<p class="settings-note">처음 한 번은 한 사람이 <b>회원가입</b>으로 계정을 만들고, 다른 기기에서는 같은 이메일·비밀번호로 <b>로그인</b>하면 됩니다. 로그인하지 않으면 이 기기에만 저장됩니다.</p></div>';
 
+    var personFields = C.WHO_KEYS.filter(function (k) { return !!personOf(k); }).map(function (k) {
+      return '<div class="field-row"><label for="' + PERSON_INPUT[k] + '">' + esc(C.PERSON_TITLES[k]) + '</label>' +
+        '<input class="field" id="' + PERSON_INPUT[k] + '" maxlength="10" value="' + esc(whoName(k)) + '"></div>';
+    }).join('');
+    var meSel = ['a', 'b'].filter(function (k) { return !!personOf(k); }).map(function (k) {
+      return '<option value="' + k + '"' + (s.me === k ? ' selected' : '') + '>' + esc(whoName(k)) + '</option>';
+    }).join('');
+
+    var placeRows = state.placeCats.map(function (c, i) {
+      return '<div class="cat-row" style="--c:' + esc(c.color) + '">' +
+        '<span class="sw"></span><span class="em">' + esc(c.emoji) + '</span><span class="nm">' + esc(c.label) + '</span>' +
+        '<button class="ord-btn" type="button" data-act="pc-up" data-id="' + esc(c.key) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="위로">↑</button>' +
+        '<button class="ord-btn" type="button" data-act="pc-down" data-id="' + esc(c.key) + '"' + (i === state.placeCats.length - 1 ? ' disabled' : '') + ' aria-label="아래로">↓</button>' +
+        '<button class="icon-btn sm" type="button" data-act="pc-edit" data-id="' + esc(c.key) + '" aria-label="종류 수정">' + ic('edit') + '</button>' +
+        '<button class="icon-btn sm" type="button" data-act="pc-del" data-id="' + esc(c.key) + '" aria-label="종류 삭제">' + ic('trash') + '</button></div>';
+    }).join('');
+
+    var personRows = state.people.map(function (p, i) {
+      return '<div class="cat-row"' + (p.color ? ' style="--c:' + esc(p.color) + '"' : '') + '>' +
+        (p.color ? '<span class="sw"></span>' : '<span class="sw" style="background:color-mix(in srgb, var(--line) 85%, transparent);box-shadow:none"></span>') +
+        (p.emoji ? '<span class="em">' + esc(p.emoji) + '</span>' : '') +
+        '<span class="nm">' + esc(p.label) + '</span>' +
+        '<button class="ord-btn" type="button" data-act="person-up" data-id="' + esc(p.key) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="위로">↑</button>' +
+        '<button class="ord-btn" type="button" data-act="person-down" data-id="' + esc(p.key) + '"' + (i === state.people.length - 1 ? ' disabled' : '') + ' aria-label="아래로">↓</button>' +
+        '<button class="icon-btn sm" type="button" data-act="person-edit" data-id="' + esc(p.key) + '" aria-label="사람 수정">' + ic('edit') + '</button>' +
+        '<button class="icon-btn sm" type="button" data-act="person-del" data-id="' + esc(p.key) + '" aria-label="사람 삭제">' + ic('trash') + '</button></div>';
+    }).join('');
+
     box.innerHTML =
       '<div class="sheet-card"><h3>우리 이름 · 호칭</h3><p class="sheet-sub">앱 전체에 이 이름이 쓰여요</p>' +
         '<div class="field-row" style="margin-bottom:9px"><label for="setTitle">앱 이름</label><input class="field" id="setTitle" maxlength="24" value="' + esc(s.title) + '"></div>' +
-        '<div class="field-grid" style="margin-bottom:9px">' +
-          '<div class="field-row"><label for="setA">나</label><input class="field" id="setA" maxlength="10" value="' + esc(s.personA) + '"></div>' +
-          '<div class="field-row"><label for="setB">상대</label><input class="field" id="setB" maxlength="10" value="' + esc(s.personB) + '"></div>' +
-          '<div class="field-row"><label for="setTogether">함께</label><input class="field" id="setTogether" maxlength="10" value="' + esc(s.personTogether) + '"></div>' +
-          '<div class="field-row"><label for="setKids">아이들</label><input class="field" id="setKids" maxlength="10" value="' + esc(s.personKids) + '"></div>' +
-        '</div>' +
-        '<div class="field-row" style="margin-bottom:10px"><label for="setMe">이 기기에서 나는</label><select class="field" id="setMe">' +
-          '<option value="a"' + (s.me !== 'b' ? ' selected' : '') + '>' + esc(s.personA) + '</option>' +
-          '<option value="b"' + (s.me === 'b' ? ' selected' : '') + '>' + esc(s.personB) + '</option></select></div>' +
+        '<div class="field-grid" style="margin-bottom:9px">' + personFields + '</div>' +
+        '<div class="field-row" style="margin-bottom:10px"><label for="setMe">이 기기에서 나는</label><select class="field" id="setMe">' + meSel + '</select></div>' +
         '<button class="primary-btn" type="button" data-act="save-settings" style="width:100%">이름 저장</button></div>' +
 
-      '<div class="sheet-card"><h3>📅 일정 분류</h3><p class="sheet-sub">분류마다 이름·아이콘·색을 바꾸고, 새 분류를 만들 수 있어요</p>' + catRows +
+      '<div class="sheet-card" id="catsCard"><h3>📅 일정 분류</h3><p class="sheet-sub">분류마다 이름·아이콘·색을 바꾸고, 새 분류를 만들 수 있어요</p>' + catRows +
         '<button class="ghost-btn" type="button" data-act="cat-add" style="width:100%;margin-top:10px;justify-content:center">＋ 분류 추가</button>' +
         '<p class="settings-note">분류를 지우면 그 분류의 일정은 <b>기타</b>로 옮겨집니다.</p></div>' +
+
+      '<div class="sheet-card" id="placeCatsCard"><h3>🏨 리뷰 종류</h3><p class="sheet-sub">장소 리뷰와 위시리스트의 종류예요. 이름·아이콘·색을 바꾸고 ↑↓로 순서를 바꿀 수 있어요</p>' + placeRows +
+        '<button class="ghost-btn" type="button" data-act="pc-add" style="width:100%;margin-top:10px;justify-content:center">＋ 종류 추가</button>' +
+        '<p class="settings-note">종류를 지우면 그 종류의 리뷰·위시는 <b>기타</b>로 옮겨집니다.</p></div>' +
+
+      '<div class="sheet-card" id="peopleCard"><h3>💑 사람 · 담당</h3><p class="sheet-sub">할일·위시·일정의 담당 칩이에요. 새 사람(가족·반려견 등)을 더하거나 이름을 바꿀 수 있어요</p>' + personRows +
+        '<button class="ghost-btn" type="button" data-act="person-add" style="width:100%;margin-top:10px;justify-content:center">＋ 사람 추가</button>' +
+        '<p class="settings-note">사람을 지우면 그 사람의 할일·일정은 <b>함께</b>로, 리뷰·사진 기록은 상대에게 옮겨집니다. ‘함께’는 지울 수 없어요.</p></div>' +
 
       '<div class="sheet-card"><h3>D-day 관리</h3><p class="sheet-sub">사귄 날, 다가오는 여행, 생일… 여러 개 등록할 수 있어요</p>' + ddRows +
         '<button class="ghost-btn" type="button" data-act="add-dday" style="width:100%;margin-top:10px;justify-content:center">＋ D-day 추가</button></div>' +
@@ -4128,7 +4299,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.0 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.1 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -4154,10 +4325,14 @@ var App = (function () {
 
   function saveSettings() {
     state.settings.title = C.clean(val('setTitle'), 24) || '우리 둘';
-    state.settings.personA = C.clean(val('setA'), 10) || '진현';
-    state.settings.personB = C.clean(val('setB'), 10) || '자기';
-    state.settings.personTogether = C.clean(val('setTogether'), 10) || '함께';
-    state.settings.personKids = C.clean(val('setKids'), 10) || '아이들';
+    C.WHO_KEYS.forEach(function (k) {
+      var el = $(PERSON_INPUT[k]);
+      if (!el) return;
+      var v = C.clean(el.value, 10) || C.PERSON_DEFAULTS[k];
+      state.settings[C.PERSON_FIELDS[k]] = v;
+      var p = personOf(k);
+      if (p) p.label = v;
+    });
     state.settings.me = val('setMe') === 'b' ? 'b' : 'a';
     if ($('setTheme') && val('setTheme')) state.settings.theme = val('setTheme');
     if ($('setQuality')) state.settings.photoQuality = val('setQuality') === 'original' ? 'original' : 'web';
@@ -4321,7 +4496,7 @@ var App = (function () {
     var o = opts || {};
     var w = o.id ? find('wishes', o.id) : null;
     var body = inputRow('가고 싶은 곳 / 먹고 싶은 것', 'fTitle', w ? w.title : '', { placeholder: '예: 성수동 빵집 투어', maxlength: 80 }) +
-      '<div class="field-row"><label>종류</label>' + picker('fCat', C.PLACE_CATS.map(function (c) { return { value: c.key, label: c.emoji + ' ' + c.label }; }), w ? w.cat : 'food') + '</div>' +
+      '<div class="field-row"><label>종류</label>' + picker('fCat', state.placeCats.map(function (c) { return { value: c.key, label: esc(c.emoji + ' ' + c.label) }; }), w ? w.cat : defaultPlaceKey('food')) + '</div>' +
       '<div class="field-grid">' + inputRow('지역 (선택)', 'fRegion', w ? w.region : '', { placeholder: '예: 서울 성동구', maxlength: 40 }) +
       '<div class="field-row"><label for="fStatus">상태</label><select class="field" id="fStatus">' +
         '<option value="want"' + (!w || w.status === 'want' ? ' selected' : '') + '>가고 싶어요</option>' +
@@ -4345,21 +4520,24 @@ var App = (function () {
     var v = r || pre;
     var rating = v.rating || 5;
     var defaultAuthor = v.author || (state.settings.me === 'b' ? 'b' : 'a');
+    if (!personOf(defaultAuthor)) defaultAuthor = personOf('a') ? 'a' : 'b';
+    var authorOpts = ['a', 'b'].filter(function (k) { return !!personOf(k); }).map(function (k) {
+      return '<option value="' + k + '"' + (k === defaultAuthor ? ' selected' : '') + '>' + esc(whoText(k)) + '</option>';
+    }).join('');
+    if (!authorOpts) authorOpts = '<option value="' + defaultAuthor + '">' + esc(whoText(defaultAuthor)) + '</option>';
     var ratingHtml = '<div class="rating-picker" data-rating-picker="fRating"><input type="hidden" id="fRating" value="' + rating + '">' +
       [1, 2, 3, 4, 5].map(function (n) {
         return '<button type="button" data-act="rate" data-val="' + n + '" class="' + (n <= rating ? 'on' : '') + '" aria-label="별점 ' + n + '">★</button>';
       }).join('') + '<span class="hint" id="fRatingHint" style="margin-left:6px">' + rating + '점</span></div>';
     var body = inputRow('장소·숙소 이름', 'fTitle', v.title || '', { placeholder: '예: 수원 라마다 프라자 호텔', maxlength: 80 }) +
-      '<div class="field-row"><label>종류</label>' + picker('fCat', C.PLACE_CATS.map(function (c) { return { value: c.key, label: c.emoji + ' ' + c.label }; }), v.cat || 'stay') + '</div>' +
+      '<div class="field-row"><label>종류</label>' + picker('fCat', state.placeCats.map(function (c) { return { value: c.key, label: esc(c.emoji + ' ' + c.label) }; }), v.cat || defaultPlaceKey('stay')) + '</div>' +
       '<div class="field-grid">' + inputRow('방문일', 'fVisited', v.visitedOn || today(), { type: 'date' }) + inputRow('지역', 'fRegion', v.region || '', { placeholder: '예: 경기 수원', maxlength: 40 }) + '</div>' +
       '<div class="field-row"><label>별점</label>' + ratingHtml + '</div>' +
       '<div class="field-row"><label for="fRevisit">재방문 의사</label><select class="field" id="fRevisit">' +
         C.REVISITS.map(function (x) { return '<option value="' + x.key + '"' + (x.key === (v.revisit || 'again') ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field-row"><label for="fMemo">상세 메모</label><textarea class="field" id="fMemo" placeholder="숙소: 룸타입·주차·조식·키즈 편의 / 맛집: 메뉴·웨이팅 / 카페: 좌석·주차" maxlength="1200">' + esc(v.memo || '') + '</textarea></div>' +
       inputRow('지도·참고 링크 (선택)', 'fLink', v.link || '', { placeholder: 'https://…', maxlength: 500 }) +
-      '<div class="field-row"><label for="fAuthor">기록한 사람</label><select class="field" id="fAuthor">' +
-        '<option value="a"' + (defaultAuthor === 'a' ? ' selected' : '') + '>' + esc(C.whoLabel(state.settings, 'a')) + '</option>' +
-        '<option value="b"' + (defaultAuthor === 'b' ? ' selected' : '') + '>' + esc(C.whoLabel(state.settings, 'b')) + '</option></select></div>' +
+      '<div class="field-row"><label for="fAuthor">기록한 사람</label><select class="field" id="fAuthor">' + authorOpts + '</select></div>' +
       (v.wishId ? '<p class="hint">✨ 위시리스트 <b>' + esc((find('wishes', v.wishId) || {}).title || '') + '</b>에서 넘어왔어요. 저장하면 그 위시는 <b>다녀왔어요</b>로 바뀝니다.</p>' : '');
     openModal('review', {
       title: r ? '리뷰 수정' : '리뷰 쓰기',
@@ -4409,6 +4587,59 @@ var App = (function () {
     });
   }
 
+  function openPlaceCatModal(opts) {
+    var o = opts || {};
+    var c = null;
+    if (o.id) {
+      for (var i = 0; i < state.placeCats.length; i += 1) if (state.placeCats[i].key === o.id) c = state.placeCats[i];
+    }
+    var emojis = ['🏨', '🍽️', '☕', '🎡', '📍', '🛍️', '🏞️', '🎬', '🚗', '🏥', '🎁', '🍰'];
+    var body = inputRow('종류 이름', 'fLabel', c ? c.label : '', { placeholder: '예: 전시·공연, 쇼핑, 병원', maxlength: 14 }) +
+      '<div class="field-row"><label for="fEmoji">아이콘</label><div style="display:flex;gap:7px">' +
+        '<input class="field" id="fEmoji" type="text" value="' + esc(c ? c.emoji : '📍') + '" maxlength="4" style="width:70px;text-align:center;font-size:18px">' +
+        '<div class="picker" style="flex:1">' + emojis.map(function (e2) {
+          return '<button type="button" data-act="pick-emoji" data-val="' + e2 + '" style="width:34px;padding:0;justify-content:center">' + e2 + '</button>';
+        }).join('') + '</div></div></div>' +
+      '<div class="field-row"><label>색</label>' + colorPicker('fColor', c ? c.color : C.PLACE_COLORS[state.placeCats.length % C.PLACE_COLORS.length]) + '</div>' +
+      '<p class="hint">리뷰 카드·필터 칩·위시리스트에 이 이름·아이콘·색이 쓰여요. 저장하면 상대 기기에도 전달됩니다.</p>';
+    openModal('pc', {
+      title: c ? '리뷰 종류 수정' : '리뷰 종류 추가',
+      sub: '장소 리뷰와 위시리스트의 종류',
+      body: body,
+      foot: (c ? '<button class="text-btn danger" type="button" data-act="pc-del" data-id="' + esc(c.key) + '">삭제</button>' : '') + saveFoot('저장'),
+      focus: 'fLabel'
+    });
+  }
+
+  function openPersonModal(opts) {
+    var o = opts || {};
+    var p = o.id ? personOf(o.id) : null;
+    var isBase = !!(p && C.PERSON_FIELDS[p.key]);
+    var colors = '<div class="picker colors" data-picker="fColor" style="gap:7px">' +
+      '<input type="hidden" id="fColor" value="' + esc(p ? p.color : '') + '">' +
+      '<button type="button" class="' + (!p || !p.color ? 'on' : '') + '" data-act="pick" data-val="" aria-label="색 없음" style="--c:var(--line-2)"><span class="sw"></span></button>' +
+      C.PLACE_COLORS.map(function (c) {
+        return '<button type="button" class="' + (p && c === p.color ? 'on' : '') + '" data-act="pick" data-val="' + c + '" style="--c:' + c + '" aria-label="' + c + '"><span class="sw"></span></button>';
+      }).join('') + '</div>';
+    var body = inputRow('이름', 'fLabel', p ? p.label : '', { placeholder: '예: 가족, 반려견, 친구', maxlength: 12 }) +
+      '<div class="field-row"><label for="fEmoji">아이콘 (선택)</label><div style="display:flex;gap:7px">' +
+        '<input class="field" id="fEmoji" type="text" value="' + esc(p ? p.emoji : '') + '" maxlength="4" placeholder="없음" style="width:70px;text-align:center;font-size:18px">' +
+        '<div class="picker" style="flex:1">' + C.PERSON_EMOJIS.map(function (e2) {
+          return '<button type="button" data-act="pick-emoji" data-val="' + e2 + '" style="width:34px;padding:0;justify-content:center">' + e2 + '</button>';
+        }).join('') + '</div></div></div>' +
+      '<div class="field-row"><label>색 (선택)</label>' + colors + '</div>' +
+      '<p class="hint">' + (isBase
+        ? '이 이름은 <b>우리 이름 · 호칭</b>과 함께 바뀌고, 할일·위시·일정의 담당 칩에 쓰여요. 저장하면 상대 기기에도 전달됩니다.'
+        : '새 사람은 할일·위시·일정의 담당으로 고를 수 있어요. 저장하면 상대 기기에도 전달됩니다.') + '</p>';
+    openModal('person', {
+      title: p ? '사람 수정' : '사람 추가',
+      sub: '할일·위시·일정의 담당 칩',
+      body: body,
+      foot: (p ? '<button class="text-btn danger" type="button" data-act="person-del" data-id="' + esc(p.key) + '">삭제</button>' : '') + saveFoot('저장'),
+      focus: 'fLabel'
+    });
+  }
+
   function openPhotoModal(opts) {
     var o = opts || {};
     var p = o.id ? find('photos', o.id) : null;
@@ -4416,8 +4647,9 @@ var App = (function () {
     var body = '<div class="field-row"><label for="fDesc">사진 설명</label><textarea class="field" id="fDesc" maxlength="300" placeholder="예: 겨울 여행 첫날, 숙소 앞 바다">' + esc(p.desc) + '</textarea></div>' +
       '<div class="field-grid">' + inputRow('찍은 날 (선택)', 'fTaken', p.takenAt, { type: 'date' }) +
       '<div class="field-row"><label for="fBy">올린 사람</label><select class="field" id="fBy">' +
-        '<option value="a"' + (p.by === 'a' ? ' selected' : '') + '>' + esc(state.settings.personA) + '</option>' +
-        '<option value="b"' + (p.by === 'b' ? ' selected' : '') + '>' + esc(state.settings.personB) + '</option></select></div></div>' +
+        ['a', 'b'].filter(function (k) { return !!personOf(k); }).map(function (k) {
+          return '<option value="' + k + '"' + (p.by === k ? ' selected' : '') + '>' + esc(whoName(k)) + '</option>';
+        }).join('') + '</select></div></div>' +
       '<p class="hint">' + esc(p.name) + (p.size ? ' · ' + esc(fmtSize(p.size)) : '') + '</p>';
     openModal('photo', {
       title: '사진 정보',
@@ -4450,6 +4682,8 @@ var App = (function () {
       if (!c) return;
       if (c.act === 'delete') doDelete(c.id);
       else if (c.act === 'delete-cat') deleteCategory(c.id);
+      else if (c.act === 'delete-pc') deletePlaceCat(c.id);
+      else if (c.act === 'delete-person') deletePerson(c.id);
       else if (c.act === 'delete-photo') deletePhoto(c.id);
       return;
     }
@@ -4603,6 +4837,54 @@ var App = (function () {
         state.cats.push({ key: key, label: cLabel, emoji: cEmoji, color: cColor });
         toast('분류를 추가했어요');
       }
+      touchList('cats');
+      save(); closeModal(); renderAll();
+      if (ui.settingsOpen) renderSettings();
+      return;
+    }
+    if (modalKind === 'pc') {
+      var pcLabel = C.clean(val('fLabel'), 14);
+      if (!pcLabel) return errFocus('fLabel', '종류 이름을 적어 주세요');
+      var pcEmoji = C.clean(val('fEmoji'), 8) || '📍';
+      var pcColor = C.safeColor(val('fColor'), C.PLACE_COLORS[0]);
+      if (currentId) {
+        var pcobj = null;
+        for (var pi = 0; pi < state.placeCats.length; pi += 1) if (state.placeCats[pi].key === currentId) pcobj = state.placeCats[pi];
+        if (pcobj) { pcobj.label = pcLabel; pcobj.emoji = pcEmoji; pcobj.color = pcColor; }
+        toast('리뷰 종류를 수정했어요');
+      } else {
+        if (state.placeCats.length >= 12) return errFocus('fLabel', '종류는 12개까지 만들 수 있어요');
+        var pckey = 'p' + Date.now().toString(36).slice(-6);
+        while (state.placeCats.some(function (x) { return x.key === pckey; })) pckey = 'p' + Math.random().toString(36).slice(2, 8);
+        state.placeCats.push({ key: pckey, label: pcLabel, emoji: pcEmoji, color: pcColor });
+        toast('리뷰 종류를 추가했어요');
+      }
+      touchList('placeCats');
+      save(); closeModal(); renderAll();
+      if (ui.settingsOpen) renderSettings();
+      return;
+    }
+    if (modalKind === 'person') {
+      var pLabel = C.clean(val('fLabel'), 12);
+      if (!pLabel) return errFocus('fLabel', '이름을 적어 주세요');
+      var pEmoji = C.clean(val('fEmoji'), 8);
+      var pColor = C.safeColor(val('fColor'), '');
+      if (currentId) {
+        var pobj = personOf(currentId);
+        if (pobj) {
+          pobj.label = pLabel; pobj.emoji = pEmoji; pobj.color = pColor;
+          /* 기본 4명의 이름은 설정과 이어져 있어 함께 바뀜다. */
+          if (C.PERSON_FIELDS[currentId]) { state.settings[C.PERSON_FIELDS[currentId]] = pLabel; state.meta.settingsUpdatedAt = nowIso(); }
+        }
+        toast('사람 이름을 바꿨어요');
+      } else {
+        if (state.people.length >= 12) return errFocus('fLabel', '사람은 12명까지 만들 수 있어요');
+        var pkey = 'm' + Date.now().toString(36).slice(-6);
+        while (state.people.some(function (x) { return x.key === pkey; })) pkey = 'm' + Math.random().toString(36).slice(2, 8);
+        state.people.push({ key: pkey, label: pLabel, emoji: pEmoji, color: pColor });
+        toast('사람을 추가했어요');
+      }
+      touchList('people');
       save(); closeModal(); renderAll();
       if (ui.settingsOpen) renderSettings();
       return;
@@ -4675,9 +4957,85 @@ var App = (function () {
     });
     state.cats = state.cats.filter(function (c) { return c.key !== key; });
     if (ui.cat === key) ui.cat = 'all';
+    touchList('cats');
     save(); renderAll();
     if (ui.settingsOpen) renderSettings();
     toast('분류를 지우고 일정은 기타로 옮겼어요');
+  }
+
+  /* 리뷰·위시 종류 삭제 — 그 종류의 기록은 기타로 안전하게 옮긴다. */
+  function deletePlaceCat(key) {
+    if (key === 'etc') { toast('기타 종류는 지울 수 없어요'); return; }
+    if (state.placeCats.length <= 1) { toast('종류가 하나뿐이에요'); return; }
+    var moved = 0;
+    state.reviews.forEach(function (r) {
+      if (r.cat === key) { r.cat = 'etc'; r.updatedAt = nowIso(); moved += 1; }
+    });
+    state.wishes.forEach(function (w) {
+      if (w.cat === key) { w.cat = 'etc'; w.updatedAt = nowIso(); moved += 1; }
+    });
+    state.placeCats = state.placeCats.filter(function (c) { return c.key !== key; });
+    if (ui.reviewFilter === key) ui.reviewFilter = 'all';
+    touchList('placeCats');
+    save(); renderAll();
+    if (ui.settingsOpen) renderSettings();
+    toast(moved ? '종류를 지우고 ' + moved + '개를 기타로 옮겼어요' : '종류를 지웠어요');
+  }
+
+  /* 사람 삭제 — 할일·일정은 ‘함께’로, 리뷰·사진 기록은 상대에게 옮긴다. */
+  function deletePerson(key) {
+    if (key === 'together') { toast('함께는 지울 수 없어요'); return; }
+    if (state.people.length <= 1) { toast('사람이 한 명뿐이에요'); return; }
+    var otherSelf = key === 'a' ? 'b' : (key === 'b' ? 'a' : '');
+    if (otherSelf && !personOf(otherSelf)) {
+      toast('나·상대 표시는 하나 이상 남겨 주세요');
+      return;
+    }
+    state.todos.forEach(function (t) {
+      if (t.who === key) { t.who = 'together'; t.updatedAt = nowIso(); }
+    });
+    state.events.forEach(function (e) {
+      if (e.who === key) { e.who = 'together'; e.updatedAt = nowIso(); }
+    });
+    if (otherSelf) {
+      state.reviews.forEach(function (r) {
+        if (r.author === key) { r.author = otherSelf; r.updatedAt = nowIso(); }
+      });
+      state.photos.forEach(function (p) {
+        if (p.by === key) { p.by = otherSelf; p.updatedAt = nowIso(); }
+      });
+      if (state.settings.me === key) state.settings.me = otherSelf;
+    }
+    state.people = state.people.filter(function (p) { return p.key !== key; });
+    if (ui.whoFilter === key) ui.whoFilter = 'all';
+    ui.who = ui.who.filter(function (k) { return !!personOf(k); });
+    touchList('people');
+    save(); renderAll();
+    if (ui.settingsOpen) renderSettings();
+    toast('사람을 지우고 기록은 ' + (otherSelf ? whoName(otherSelf) + '·' : '') + '함께로 옮겼어요');
+  }
+
+  function moveEntry(list, key, dir) {
+    var i = -1;
+    for (var n = 0; n < list.length; n += 1) if (list[n].key === key) { i = n; break; }
+    var j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return false;
+    var t = list[i]; list[i] = list[j]; list[j] = t;
+    return true;
+  }
+  function movePlaceCat(key, dir) {
+    if (!moveEntry(state.placeCats, key, dir)) return;
+    touchList('placeCats');
+    save(); renderAll();
+    if (ui.settingsOpen) renderSettings();
+    toast('순서를 바꿨어요');
+  }
+  function movePerson(key, dir) {
+    if (!moveEntry(state.people, key, dir)) return;
+    touchList('people');
+    save(); renderAll();
+    if (ui.settingsOpen) renderSettings();
+    toast('순서를 바꿨어요');
   }
   function deletePhoto(id) {
     var p = find('photos', id);
@@ -4873,7 +5231,7 @@ var App = (function () {
     },
     'open-day': function (el) { setTab('calendar'); selectDay(el.getAttribute('data-date')); },
     'cat': function (el) { ui.cat = el.getAttribute('data-cat') || 'all'; renderCalendar(); },
-    'manage-cats': function () { openSettings(); },
+    'manage-cats': function () { openSettingsAt('catsCard'); },
     'who': function (el) { toggleWho(el.getAttribute('data-who')); },
     'who-clear': function () { ui.who = []; renderCalendar(); },
     'todo-who': function (el) { ui.whoFilter = el.getAttribute('data-who') || 'all'; renderTodos(); },
@@ -4932,6 +5290,32 @@ var App = (function () {
     'cat-add': function () { currentId = ''; openCategoryModal({}); },
     'cat-edit': function (el) { currentId = el.getAttribute('data-id'); openCategoryModal({ id: currentId }); },
     'cat-del': function (el) { confirmModal('분류 삭제', '이 분류의 일정은 기타로 옮겨집니다.', '삭제', 'delete-cat', el.getAttribute('data-id')); },
+    'manage-place': function () { openSettingsAt('placeCatsCard'); },
+    'manage-people': function () { openSettingsAt('peopleCard'); },
+    'pc-add': function () { currentId = ''; openPlaceCatModal({}); },
+    'pc-edit': function (el) { currentId = el.getAttribute('data-id'); openPlaceCatModal({ id: currentId }); },
+    'pc-del': function (el) {
+      var k = el.getAttribute('data-id');
+      if (k === 'etc') { toast('기타 종류는 지울 수 없어요'); return; }
+      var hit = null;
+      for (var i = 0; i < state.placeCats.length; i += 1) if (state.placeCats[i].key === k) hit = state.placeCats[i];
+      confirmModal('리뷰 종류 삭제', (hit ? '‘' + hit.label + '’ 종류의 ' : '이 종류의 ') + '리뷰·위시는 기타로 옮겨집니다.', '삭제', 'delete-pc', k);
+    },
+    'pc-up': function (el) { movePlaceCat(el.getAttribute('data-id'), -1); },
+    'pc-down': function (el) { movePlaceCat(el.getAttribute('data-id'), 1); },
+    'person-add': function () { currentId = ''; openPersonModal({}); },
+    'person-edit': function (el) { currentId = el.getAttribute('data-id'); openPersonModal({ id: currentId }); },
+    'person-del': function (el) {
+      var k = el.getAttribute('data-id');
+      if (k === 'together') { toast('함께는 지울 수 없어요'); return; }
+      var p = personOf(k);
+      var sub = (k === 'a' || k === 'b')
+        ? '할일·일정은 함께로, 리뷰·사진 기록은 상대에게 옮겨집니다.'
+        : '할일·일정은 함께로 옮겨집니다.';
+      confirmModal('사람 삭제', (p ? p.label + ' · ' : '') + sub, '삭제', 'delete-person', k);
+    },
+    'person-up': function (el) { movePerson(el.getAttribute('data-id'), -1); },
+    'person-down': function (el) { movePerson(el.getAttribute('data-id'), 1); },
     'pick': function (el) {
       var box = el.closest ? el.closest('.picker') : el.parentNode;
       var target = box ? box.getAttribute('data-picker') : '';
@@ -5266,6 +5650,22 @@ var App = (function () {
       loadPhotos: function (silent) { return loadPhotos(silent !== false); },
       setPhotos: function (list) { state.photos = C.normalizeData({ photos: list }).photos; save({ remote: true }); renderPhotos(); },
       addEvent: function (e) { var d = C.normalizeData({ events: [e] }); state.events.push(d.events[0]); save(); renderCalendar(); },
+      addTodo: function (t) {
+        var d = C.normalizeData({ people: state.people, todos: [t] });
+        state.todos.push(d.todos[0]); save(); renderTodos(); return d.todos[0];
+      },
+      addReview: function (r) {
+        var d = C.normalizeData({ placeCats: state.placeCats, reviews: [r] });
+        state.reviews.push(d.reviews[0]); save(); renderReviews(); return d.reviews[0];
+      },
+      setPlaceCats: function (list) {
+        state.placeCats = C.normalizePlaceCats(list);
+        touchList('placeCats'); save(); renderAll(); return state.placeCats;
+      },
+      setPeople: function (list) {
+        state.people = C.normalizePeople(list, state.settings);
+        touchList('people'); save(); renderAll(); return state.people;
+      },
       addPhoto: function (p) { return this.setPhoto(p); },
       openLightbox: openLightbox,
       renderSearch: renderSearch,
