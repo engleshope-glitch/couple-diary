@@ -1,97 +1,92 @@
--- ============================================================================
---  우리 둘 · 커플 다이어리 v1.0 — Supabase 설정 SQL
---  Supabase 대시보드 → SQL Editor 에 통째로 붙여넣고 Run 하세요.
---  (여러 번 실행해도 안전합니다)
--- ============================================================================
+-- =============================================================================
+-- 우리 둘 · 커플 다이어리 v1.1.0 — Supabase 스키마
+--   서버: https://ltksbnrgvqwjfqdrcmjf.supabase.co  (couple-diary 전용 프로젝트)
+--   실행: Supabase 대시보드 → SQL Editor → 전체 붙여넣기 → Run (한 번만)
 --
---  구조
---   couple_state  : 커플 방 하나의 앱 상태 전체(data jsonb) + 버전(rev)
---   couple_rooms  : 6자리 초대 코드 → 방 ID
---   couple_members: (선택) 나중에 Supabase Auth를 켤 때 쓰는 멤버 표
---
---  앱은 Supabase Auth 로그인 없이 anon(publishable) 키로 접속합니다.
---  아래 기본 정책은 설정을 간단히 하기 위해 anon 키로 couple_state를
---  읽고 쓰게 합니다. 즉 **Supabase URL과 anon 키를 아는 사람**은 이 표를
---  조회할 수 있습니다. 두 값은 앱 설정과 초대 링크에만 담기므로,
---  초대 링크를 공개하지 말고 이 프로젝트에 다른 민감한 데이터를 두지 마세요.
---  더 강한 잠금이 필요하면 파일 맨 아래 [선택] Supabase Auth 잠금을 보세요.
--- ============================================================================
+--   v1.0.2의 익명(anon) 방식(couple_rooms · couple_data · 초대 코드)을 없애고,
+--   Supabase Auth 로 로그인한 계정(user_id)마다 couple_state 한 줄을 쓴다.
+--   두 기기가 같은 계정으로 로그인하므로 한 줄을 함께 편집한다.
+--   · Auth 설정: Authentication → Providers → Email 의 "Confirm email" 은 OFF
+--     (가입 즉시 로그인 세션을 받아 바로 동기화하기 위함)
+--   · 이 SQL은 이미 있는 표를 지우지 않는다. v1.0.2 스키마가 남아 있으면
+--     public.couple_state_legacy 로 이름만 바꿔 보존하고 API에서는 숨긴다.
+-- =============================================================================
 
-create extension if not exists pgcrypto;
+-- 0) v1.0.2의 익명 테이블 정리 (있으면 지운다)
+drop table if exists public.couple_data cascade;
+drop table if exists public.couple_rooms cascade;
 
--- ---------------------------------------------------------------- 상태 저장
+-- 0-1) 이전 스키마(couple_id · rev)의 couple_state 가 남아 있으면 데이터를 보존한 채 물러나게 한다.
+do $$
+declare
+  legacy text := 'couple_state_legacy';
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'couple_state' and column_name = 'couple_id'
+  ) and not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'couple_state' and column_name = 'user_id'
+  ) then
+    if exists (select 1 from pg_tables where schemaname = 'public' and tablename = legacy) then
+      legacy := 'couple_state_legacy_' || to_char(now(), 'YYYYMMDD_HH24MISS');
+    end if;
+    execute format('alter table public.couple_state rename to %I', legacy);
+    begin
+      execute format('alter publication supabase_realtime drop table public.%I', legacy);
+    exception when undefined_object then null;
+    end;
+    execute format('alter table public.%I enable row level security', legacy);
+    execute format('revoke all on public.%I from anon, authenticated', legacy);
+    raise notice 'v1.0.2 테이블을 public.% 로 보존했습니다 (API에서는 숨김).', legacy;
+  end if;
+end $$;
+
+-- 1) 상태 테이블 — 계정 1개당 1줄
 create table if not exists public.couple_state (
-  couple_id  uuid primary key,
-  data       jsonb not null default '{}'::jsonb,
-  rev        bigint not null default 0,
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  data       jsonb       not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
-create index if not exists couple_state_updated_at_idx
-  on public.couple_state (updated_at desc);
+comment on table  public.couple_state is '우리 둘 v1.1.0 — 로그인 계정별 커플 다이어리 상태(JSON)';
+comment on column public.couple_state.data is '앱 상태 전체(일정·할일·위시·리뷰·메모·사진 정보·설정·tombstones). 기기별 설정(테마·나는 누구)은 저장하지 않는다.';
+comment on column public.couple_state.updated_at is '마지막 저장 시각 (트리거가 자동 갱신)';
 
--- ---------------------------------------------------------------- 초대 코드
-create table if not exists public.couple_rooms (
-  code       text primary key,
-  couple_id  uuid not null references public.couple_state(couple_id) on delete cascade,
-  created_at timestamptz not null default now(),
-  constraint couple_rooms_code_len check (char_length(code) between 4 and 12)
-);
+-- 2) updated_at 자동 갱신
+create or replace function public.touch_couple_state()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
 
-create index if not exists couple_rooms_couple_idx
-  on public.couple_rooms (couple_id);
+drop trigger if exists trg_couple_state_touch on public.couple_state;
+create trigger trg_couple_state_touch
+  before insert or update on public.couple_state
+  for each row execute function public.touch_couple_state();
 
--- ---------------------------------------------------------------- 멤버(선택)
-create table if not exists public.couple_members (
-  couple_id  uuid not null references public.couple_state(couple_id) on delete cascade,
-  user_id    uuid,
-  role       text not null default 'partner',
-  joined_at  timestamptz not null default now(),
-  primary key (couple_id, user_id)
-);
+-- 3) RLS — 로그인한 본인(공용 계정)의 한 줄만 읽고 쓸 수 있다
+alter table public.couple_state enable row level security;
 
--- ---------------------------------------------------------------- RLS
-alter table public.couple_state   enable row level security;
-alter table public.couple_rooms   enable row level security;
-alter table public.couple_members enable row level security;
+drop policy if exists "couple_state_own_row" on public.couple_state;
+create policy "couple_state_own_row"
+  on public.couple_state
+  for all
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
--- anon 키로 쓰는 기본 정책: 방 ID(추측 불가능한 UUID)를 아는 기기만 접근.
-drop policy if exists "couple_state_select" on public.couple_state;
-drop policy if exists "couple_state_insert" on public.couple_state;
-drop policy if exists "couple_state_update" on public.couple_state;
-drop policy if exists "couple_state_delete" on public.couple_state;
-create policy "couple_state_select" on public.couple_state
-  for select to anon, authenticated using (true);
-create policy "couple_state_insert" on public.couple_state
-  for insert to anon, authenticated with check (true);
-create policy "couple_state_update" on public.couple_state
-  for update to anon, authenticated using (true) with check (true);
+-- 익명 키로는 아예 접근하지 못하게 막는다 (RLS와 별개로 한 겹 더)
+revoke all on public.couple_state from anon;
+grant select, insert, update, delete on public.couple_state to authenticated;
 
-drop policy if exists "couple_rooms_select" on public.couple_rooms;
-drop policy if exists "couple_rooms_insert" on public.couple_rooms;
-drop policy if exists "couple_rooms_update" on public.couple_rooms;
-drop policy if exists "couple_rooms_delete" on public.couple_rooms;
-create policy "couple_rooms_select" on public.couple_rooms
-  for select to anon, authenticated using (true);
-create policy "couple_rooms_insert" on public.couple_rooms
-  for insert to anon, authenticated with check (true);
+-- 4) Realtime — 두 기기가 몇 초 안에 서로의 저장을 받는다
+alter table public.couple_state replica identity full;
 
-drop policy if exists "couple_members_select" on public.couple_members;
-drop policy if exists "couple_members_insert" on public.couple_members;
-create policy "couple_members_select" on public.couple_members
-  for select to authenticated using (user_id = auth.uid());
-create policy "couple_members_insert" on public.couple_members
-  for insert to authenticated with check (user_id = auth.uid());
-
--- ---------------------------------------------------------------- 권한
--- RLS 정책과 별개로 anon/authenticated 역할에 표 권한을 명시합니다.
-grant usage on schema public to anon, authenticated;
-grant select, insert, update on public.couple_state to anon, authenticated;
-grant select, insert on public.couple_rooms to anon, authenticated;
-grant select, insert on public.couple_members to authenticated;
-
--- ---------------------------------------------------------------- Realtime
--- couple_state 행이 바뀌면 두 사람의 앱에 즉시 전달됩니다.
 do $$
 begin
   if not exists (
@@ -102,33 +97,33 @@ begin
   ) then
     alter publication supabase_realtime add table public.couple_state;
   end if;
+exception
+  when undefined_object then null;   -- supabase_realtime publication 이 없는 프로젝트
 end $$;
 
--- ---------------------------------------------------------------- 확인용
--- select couple_id, rev, updated_at, jsonb_array_length(data->'events') as events
---   from public.couple_state order by updated_at desc;
+-- 5) 확인 (Run 후 결과가 나오면 정상)
+--    rls_enabled = true, 정책 1개, realtime 등록 1건이면 된다.
+select c.relname as table_name,
+       c.relrowsecurity as rls_enabled,
+       (select count(*) from pg_policies p
+         where p.schemaname = 'public' and p.tablename = 'couple_state') as policy_count,
+       (select count(*) from pg_publication_tables t
+         where t.pubname = 'supabase_realtime'
+           and t.schemaname = 'public' and t.tablename = 'couple_state') as realtime_ok
+from pg_class c
+join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relname = 'couple_state';
 
--- ============================================================================
---  [선택] Supabase Auth 로그인을 켰을 때의 강한 잠금
---  앱은 현재 Auth 로그인 없이 동작하므로 아래 정책은 그대로 켜면 안 됩니다.
---  Auth로 옮길 때 위의 anon 정책을 지우고 아래를 실행하세요.
---  (Realtime까지 Auth 사용자 기준으로 동작하려면 Supabase Realtime 권한 설정도 필요합니다.)
--- ============================================================================
--- create policy "couple_state_member_select" on public.couple_state
---   for select to authenticated using (
---     exists (select 1 from public.couple_members m
---             where m.couple_id = couple_state.couple_id and m.user_id = auth.uid())
---   );
--- create policy "couple_state_member_update" on public.couple_state
---   for update to authenticated using (
---     exists (select 1 from public.couple_members m
---             where m.couple_id = couple_state.couple_id and m.user_id = auth.uid())
---   ) with check (
---     exists (select 1 from public.couple_members m
---             where m.couple_id = couple_state.couple_id and m.user_id = auth.uid())
---   );
--- create policy "couple_members_read" on public.couple_members
---   for select to authenticated using (
---     exists (select 1 from public.couple_members m
---             where m.couple_id = couple_members.couple_id and m.user_id = auth.uid())
---   );
+-- 6) (선택) v1.0.2에 쓰던 기록을 새 계정으로 가져오기
+--    위에서 보존한 public.couple_state_legacy 의 data 를 로그인 계정(user_id)의 한 줄로 옮긴다.
+--    아래 이메일을 실제 로그인 이메일로 바꾼 뒤 주석을 풀고 실행하세요.
+--    (보존 이름이 couple_state_legacy_20261206_2100 처럼 바뀌었다면 표 이름도 맞춰 주세요.)
+--
+-- insert into public.couple_state (user_id, data)
+-- select u.id, l.data
+-- from public.couple_state_legacy l
+-- cross join auth.users u
+-- where lower(u.email) = lower('you@example.com')
+-- order by l.updated_at desc
+-- limit 1
+-- on conflict (user_id) do update set data = excluded.data, updated_at = now();
