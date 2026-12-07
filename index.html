@@ -499,13 +499,15 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .photo-folder{font-size:11.5px;color:var(--muted);margin-top:4px;word-break:break-all;line-height:1.5}
 .photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .photo-cell{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card-2);border:1px solid var(--line);padding:0}
-.photo-cell img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block}
-.photo-cell .ph-fallback{position:absolute;inset:0;display:none;place-items:center;font-size:22px;color:var(--muted);background:linear-gradient(150deg,var(--card-2),var(--card-3))}
-.photo-cell.no-img .ph-fallback{display:grid}
-.photo-cell .ph-who{position:absolute;left:4px;top:4px;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:6px;background:rgba(40,24,32,.55);color:#fff;backdrop-filter:blur(4px)}
-.photo-cell .ph-date{position:absolute;right:4px;bottom:4px;font-size:8px;font-weight:800;padding:1px 4px;border-radius:5px;background:rgba(40,24,32,.45);color:#fff}
+.photo-cell img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .18s,transform .2s}
+.photo-cell.has-img img{opacity:1}
+.photo-cell .ph-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:var(--muted);background:linear-gradient(150deg,var(--card-2),var(--card-3))}
+.photo-cell.has-img .ph-fallback{display:none}
+.photo-cell.no-img .ph-fallback{opacity:.6}
+.photo-cell .ph-who{position:absolute;z-index:2;left:4px;top:4px;font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:6px;background:rgba(40,24,32,.55);color:#fff;backdrop-filter:blur(4px)}
+.photo-cell .ph-date{position:absolute;z-index:2;right:4px;bottom:4px;font-size:8px;font-weight:800;padding:1px 4px;border-radius:5px;background:rgba(40,24,32,.45);color:#fff}
 .photo-cell:active img{transform:scale(1.04)}
-.photo-cell img{transition:transform .2s}
+.photo-cell img{transition:opacity .18s,transform .2s}
 .photo-empty{grid-column:1 / -1;text-align:center;padding:38px 16px;color:var(--muted);font-size:13px;line-height:1.7;border:1.5px dashed var(--line-2);border-radius:20px;background:var(--card)}
 .photo-empty .big{display:block;font-size:30px;margin-bottom:9px}
 .upload-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}
@@ -528,6 +530,10 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .lb-btn svg{width:18px;height:18px}
 .lb-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 10px;position:relative}
 .lb-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.lb-spin{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#fff;animation:lbspin .8s linear infinite}
+@keyframes lbspin{to{transform:rotate(360deg)}}
+.lb-retry{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:82%;text-align:center;color:#fff;font-size:12.5px;line-height:1.6;background:rgba(255,255,255,.10);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:9px;align-items:center}
+.lb-retry button{height:34px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;font-weight:800}
 .lb-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:56px;border-radius:12px;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.10);font-size:22px}
 .lb-nav.prev{left:6px}
 .lb-nav.next{right:6px}
@@ -952,6 +958,8 @@ details.adv[open] summary:after{content:"▴"}
   </div>
   <div class="lb-stage">
     <img id="lbImg" alt="">
+    <div class="lb-spin" id="lbSpin" hidden></div>
+    <div class="lb-retry" id="lbRetry" hidden><span id="lbRetryMsg">사진을 불러오지 못했어요</span><button type="button" data-act="lb-retry">다시 시도</button></div>
     <button class="lb-nav prev" type="button" data-act="lb-prev" aria-label="이전 사진">‹</button>
     <button class="lb-nav next" type="button" data-act="lb-next" aria-label="다음 사진">›</button>
   </div>
@@ -976,7 +984,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.4';
+  var APP_VERSION = '1.1.5';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   var DEFAULT_GOOGLE_CLIENT_ID = '1035873579295-r59plmgjokvp48kdruqh8a7lnkckb58h.apps.googleusercontent.com';
@@ -1659,6 +1667,58 @@ var CoupleCore = (function () {
     };
   }
 
+  /* v1.1.5 · 사진 한 장의 정체는 Drive 파일(fileId) 하나다.
+     같은 파일이 기기마다 다른 id 로 들어오거나(업로드 직후 로컬 추가 + 목록 재조회),
+     서버에서 합쳐질 때 id 가 달라 두 줄이 되어도 fileId 기준으로 한 장으로 합친다. */
+  function photoRichness(p) {
+    var s = 0;
+    if (p && p.takenAt) s += 8;
+    if (p && p.desc) s += 4;
+    if (p && personList(p.by).length) s += 2;
+    if (p && p.name) s += 1;
+    return s;
+  }
+  /* 같은 fileId 의 두 기록을 하나로 — 더 알찬 쪽의 id·이름을 쓰고, 빈 칸은 다른 쪽에서 채운다. */
+  function mergePhotoPair(a, b) {
+    var ra = photoRichness(a), rb = photoRichness(b);
+    var primary, other;
+    if (rb > ra) { primary = b; other = a; }
+    else if (rb < ra) { primary = a; other = b; }
+    else primary = String(itemTime(b)) > String(itemTime(a)) ? b : a, other = primary === b ? a : b;
+    var out = JSON.parse(JSON.stringify(primary));
+    out.fileId = primary.fileId;
+    ['name', 'mime', 'desc', 'takenAt'].forEach(function (k) {
+      if (!out[k] && other[k]) out[k] = other[k];
+    });
+    if ((other.size || 0) > (out.size || 0)) out.size = other.size;
+    if (!out.w && other.w) out.w = other.w;
+    if (!out.h && other.h) out.h = other.h;
+    var by = storePeopleUnion(out.by, other.by);
+    if (by) out.by = by;
+    var ct = [a.createdAt, b.createdAt].filter(Boolean).sort();
+    if (ct.length) out.createdAt = ct[0];
+    var ut = [a.updatedAt, b.updatedAt].filter(Boolean).sort();
+    if (ut.length) out.updatedAt = ut[ut.length - 1];
+    return out;
+  }
+  function storePeopleUnion(a, b) {
+    var keys = personList(a).concat(personList(b));
+    var seen = [];
+    keys.forEach(function (k) { if (k && seen.indexOf(k) < 0) seen.push(k); });
+    return seen.length ? storeWho(seen) : '';
+  }
+  function dedupePhotos(list) {
+    var map = {}, order = [];
+    arr(list).forEach(function (p) {
+      if (!p || typeof p !== 'object') return;
+      var fid = clean(p.fileId, 120);
+      if (!fid) return;
+      if (!map[fid]) { map[fid] = p; order.push(fid); return; }
+      map[fid] = mergePhotoPair(map[fid], p);
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+
   function normalizeData(raw) {
     var src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     var now = nowIso();
@@ -1874,7 +1934,7 @@ var CoupleCore = (function () {
       wishes: wishes,
       reviews: reviews,
       notes: notes,
-      photos: photos,
+      photos: dedupePhotos(photos),
       tombstones: tombstones
     };
   }
@@ -2022,6 +2082,8 @@ var CoupleCore = (function () {
     /* 날짜별 하트 — 항목마다의 updatedAt 으로 고른다(0 으로 내린 날도 그대로 남는다). */
     out.hearts = mergeHearts(L.hearts, R.hearts);
     LIST_KEYS.forEach(function (k) { out[k] = mergeList(L[k], R[k], tomb); });
+    /* v1.1.5 · 사진은 id 가 아니라 Drive fileId 로 한 장이다. 합친 뒤 꼭 한 번 접는다. */
+    out.photos = dedupePhotos(out.photos);
     /* 목록까지 합친 뒤, 사람 목록에 없는 담당을 한 번에 정리한다. */
     repairPersonRefs(out);
     out.meta.updatedAt = newer.meta.updatedAt;
@@ -2218,6 +2280,7 @@ var CoupleCore = (function () {
     parseDriveFolderId: parseDriveFolderId, normalizeSupabaseUrl: normalizeSupabaseUrl,
     normalizeCats: normalizeCats, normalizePlaceCats: normalizePlaceCats, normalizePeople: normalizePeople, normalizeData: normalizeData, emptyState: emptyState, sampleData: sampleData,
     normalizeHearts: normalizeHearts, heartEntry: heartEntry, heartCount: heartCount, mergeHearts: mergeHearts, HEART_MAX: HEART_MAX,
+    dedupePhotos: dedupePhotos,
     mergeState: mergeState, mergeTombstones: mergeTombstones, browserSameData: sameData, sameData: sameData,
     searchAll: searchAll, exportPayload: exportPayload, parseImport: parseImport
   };
@@ -2226,7 +2289,7 @@ var CoupleCore = (function () {
 </script>
 <script>
 /* =========================================================================
-   Drive — Google OAuth(팝업, 사용자가 누를 때만) + Drive REST
+   Drive — Google OAuth(현재 탭 리디렉션, 사용자가 누를 때만) + Drive REST
    ========================================================================= */
 var Drive = (function () {
   'use strict';
@@ -2253,6 +2316,8 @@ var Drive = (function () {
       if (t) window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t));
       else window.sessionStorage.removeItem(TOKEN_KEY);
     } catch (e) {}
+    /* 토큰이 바뀌면(새 연결·만료·해제) 예전 토큰으로 받은 사진 주소는 버린다. */
+    if (typeof clearImageCache === 'function') clearImageCache();
   }
   function setToken(t, expiresIn, scope) {
     /* v1.0.1 · 해시 복귀에서는 setToken(access_token, expires_in) 형태도 받는다. */
@@ -2320,7 +2385,8 @@ var Drive = (function () {
     window.location.assign(auth);
   }
 
-  /* 팝업 OAuth (implicit) — 자동 실행하지 않는다. 사용자가 버튼을 눌렀을 때만. */
+  /* Google OAuth (implicit) — 자동 실행하지 않는다. 사용자가 버튼을 눌렀을 때만.
+     v1.1.5부터 기본은 PC·모바일 모두 현재 탭 리디렉션이다. */
   function connect(clientId, opts) {
     var o = opts || {};
     return new Promise(function (resolve, reject) {
@@ -2339,9 +2405,11 @@ var Drive = (function () {
         '&prompt=' + encodeURIComponent(o.prompt || 'select_account') +
         '&state=' + encodeURIComponent('couple-' + Date.now().toString(36));
       /* 앱을 열 때 자동으로 실행되지 않는다. 'Google 연결' 버튼을 눌렀을 때만 여기로 온다.
-         모바일·PWA 에서는 팝업 주소를 읽을 수 없으므로 처음부터 현재 탭 리디렉션을 쓴다.
-         돌아오면 boot()의 parseGoogleReturn()이 해시를 읽어 토큰을 저장한다. */
-      var usePopup = o.mode === 'popup' ? true : (o.mode === 'redirect' ? false : !isMobileClient());
+         v1.1.5 · PC·모바일 구분 없이 **현재 탭 리디렉션**으로 통일한다.
+         (v1.1.4까지는 PC에서 팝업을 썼는데, 인증 후 팝업 창 안에서 앱이 열리고 닫히지 않았다.
+          팝업은 호출하는 쪽이 mode:'popup' 을 명시했을 때만 쓴다 — 앱 화면은 쓰지 않는다.)
+ 돌아오면 boot()의 parseGoogleReturn()이 해시를 읽어 토큰을 저장한다. */
+      var usePopup = o.mode === 'popup';
       if (!usePopup) {
         try { startRedirect(auth); }
         catch (e) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
@@ -2351,17 +2419,38 @@ var Drive = (function () {
       try { w = window.open(auth, 'coupleGoogleAuth', 'width=500,height=660,menubar=no,toolbar=no'); }
       catch (e) { w = null; }
       if (!w) {
-        /* 팝업이 차단됐을 때도 같은 탭 리디렉션으로 이어 간다. */
+        /* 팝업을 열지 못했을 때도 같은 탭 리디렉션으로 이어 간다. */
         try { startRedirect(auth); }
         catch (e) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
         return;
       }
       var started = Date.now();
+      /* v1.1.5 · 팝업 안에서 앱이 열려 opener 로 보내는 결과도 받아 바로 연결을 끝낸다. */
+      function onPopupMessage(ev) {
+        try {
+          if (!ev || ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'couple-google-auth') return;
+          var r = adoptHash(ev.data.hash);
+          if (!r) return;
+          window.removeEventListener('message', onPopupMessage);
+          clearInterval(timer);
+          try { w.close(); } catch (e) {}
+          if (r.ok) resolve({ connected: true, exp: r.exp });
+          else reject(new Error(r.error || 'Google 연결을 하지 못했어요.'));
+        } catch (e) {}
+      }
+      window.addEventListener('message', onPopupMessage);
       var timer = setInterval(function () {
-        if (Date.now() - started > 180000) { clearInterval(timer); try { w.close(); } catch (e) {} reject(new Error('Google 로그인 시간이 지났어요. 다시 시도해 주세요.')); return; }
+        if (Date.now() - started > 180000) { clearInterval(timer); window.removeEventListener('message', onPopupMessage); try { w.close(); } catch (e) {} reject(new Error('Google 로그인 시간이 지났어요. 다시 시도해 주세요.')); return; }
         var href = '';
         try {
-          if (w.closed) { clearInterval(timer); reject(new Error('Google 로그인 창이 닫혔어요.')); return; }
+          if (w.closed) {
+            clearInterval(timer);
+            window.removeEventListener('message', onPopupMessage);
+            /* 창이 먼저 닫혔어도 토큰이 들어와 있으면 성공으로 본다. */
+            if (valid()) resolve({ connected: true, exp: expiry() });
+            else reject(new Error('Google 로그인 창이 닫혔어요.'));
+            return;
+          }
           href = String(w.location.href || '');
         } catch (e) { return; }
         if (href.indexOf('accounts.google.com') >= 0) return;
@@ -2375,12 +2464,14 @@ var Drive = (function () {
         });
         if (q.access_token) {
           clearInterval(timer);
+          window.removeEventListener('message', onPopupMessage);
           var exp = Date.now() + (parseInt(q.expires_in, 10) || 3600) * 1000;
           setToken({ value: q.access_token, exp: exp, scope: q.scope || '' });
           try { w.close(); } catch (e) {}
           resolve({ connected: true, exp: exp });
         } else if (q.error) {
           clearInterval(timer);
+          window.removeEventListener('message', onPopupMessage);
           try { w.close(); } catch (e) {}
           reject(new Error(q.error === 'access_denied' ? 'Google 연결을 취소했어요.' : ('Google 오류: ' + q.error)));
         }
@@ -2477,6 +2568,7 @@ var Drive = (function () {
     var res = await fetch(url, { headers: headers() });
     var body = await res.json().catch(function () { return null; });
     if (!res.ok) throw apiError(res, body);
+    rememberThumbs((body && body.files) || []);
     return { files: (body && body.files) || [], nextPageToken: (body && body.nextPageToken) || '' };
   }
 
@@ -2559,7 +2651,7 @@ var Drive = (function () {
           var loc = '';
           try { loc = xhr.getResponseHeader('Location') || ''; } catch (e) {}
           if (!loc) { reject(new Error('업로드 주소를 받지 못했어요.')); return; }
-          putSession(loc, file, o.onProgress).then(resolve, reject);
+          putSession(loc, file, o.onProgress).then(function (r) { rememberThumbs([r]); resolve(r); }, reject);
         } else {
           var body = null;
           try { body = JSON.parse(xhr.responseText); } catch (e) {}
@@ -2614,13 +2706,153 @@ var Drive = (function () {
     return 'https://drive.google.com/drive/folders/' + encodeURIComponent(folderId);
   }
 
+  /* =====================================================================
+     v1.1.5 · 사진 썸네일 · 원본 로더
+     drive.google.com/thumbnail?id=… 는 Google 로그인 쿠키가 없는 브라우저·PWA·
+     Android WebView 에서 403 으로 막혀 사진 카드가 기본 아이콘만 보였다.
+     그래서 ① Drive API 가 준 thumbnailLink(작은 서명 이미지)를 먼저 받고
+     ② 실패하면 Authorization: Bearer 로 alt=media 원본을 받아 blob: 주소로 보여 준다.
+     받은 이미지는 메모리에만 두고, 오래된 것부터 버려 메모리·배터리를 아낀다.
+     ===================================================================== */
+  var thumbLinks = {};   /* fileId -> { link, at } */
+  var imgCache = {};     /* 'fileId|크기' -> { url, at } */
+  var imgOrder = [];
+  var IMG_CACHE_MAX = 90;
+  var THUMB_LINK_TTL = 45 * 60 * 1000;
+
+  function rememberThumbs(files) {
+    (files || []).forEach(function (f) {
+      if (f && f.id && f.thumbnailLink) thumbLinks[f.id] = { link: String(f.thumbnailLink), at: Date.now() };
+    });
+  }
+  function clearImageCache() {
+    Object.keys(imgCache).forEach(function (k) {
+      try { URL.revokeObjectURL(imgCache[k].url); } catch (e) {}
+    });
+    imgCache = {}; imgOrder = []; thumbLinks = {};
+  }
+  function cacheGet(key) { var e = imgCache[key]; return e ? e.url : ''; }
+  function cachePut(key, url) {
+    if (!url) return url;
+    if (imgCache[key]) { try { URL.revokeObjectURL(imgCache[key].url); } catch (e) {} }
+    imgCache[key] = { url: url, at: Date.now() };
+    var i = imgOrder.indexOf(key);
+    if (i >= 0) imgOrder.splice(i, 1);
+    imgOrder.push(key);
+    while (imgOrder.length > IMG_CACHE_MAX) {
+      var old = imgOrder.shift();
+      if (old === key) continue;
+      try { if (imgCache[old]) URL.revokeObjectURL(imgCache[old].url); } catch (e) {}
+      delete imgCache[old];
+    }
+    return url;
+  }
+  /* thumbnailLink 끝의 =s220 / =w220 등만 원하는 크기로 바꾼다. */
+  function sizedLink(link, size) {
+    var s = String(link || '');
+    if (!s) return '';
+    var px = Math.max(64, Math.min(2048, Math.round(size || 400)));
+    if (/=w\d+$/.test(s)) return s.replace(/=w\d+$/, '=w' + px);
+    if (/=s\d+(-c)?$/.test(s)) return s.replace(/=s\d+(-c)?$/, '=s' + px);
+    if (/=w\d+-h\d+$/.test(s)) return s.replace(/=w\d+-h\d+$/, '=w' + px + '-h' + px);
+    return s + '=w' + px;
+  }
+  async function refreshThumbLink(fileId) {
+    try {
+      var url = DRIVE + '/files/' + encodeURIComponent(fileId) +
+        '?fields=' + encodeURIComponent('id,thumbnailLink') + '&supportsAllDrives=true';
+      var res = await fetch(url, { headers: headers() });
+      var body = await res.json().catch(function () { return null; });
+      if (res.ok && body && body.thumbnailLink) {
+        thumbLinks[body.id || fileId] = { link: String(body.thumbnailLink), at: Date.now() };
+        return thumbLinks[body.id || fileId].link;
+      }
+      if (res.status === 401) clearToken();
+    } catch (e) {}
+    return '';
+  }
+  async function fetchBlobUrl(url, auth) {
+    var res = await fetch(url, auth ? { headers: headers() } : { credentials: 'omit' });
+    if (!res.ok) {
+      var msg = (res.status === 401 || res.status === 403)
+        ? 'Google 연결이 만료됐어요. ‘Google 다시 연결’을 눌러 주세요.'
+        : ('사진을 불러오지 못했어요 (' + res.status + ')');
+      var err = new Error(msg);
+      err.status = res.status;
+      if (res.status === 401) clearToken();
+      throw err;
+    }
+    var blob = await res.blob();
+    if (!blob || !blob.size) throw new Error('사진을 불러오지 못했어요');
+    return URL.createObjectURL(blob);
+  }
+  /* 그리드용으로 줄여 메모리를 아끼고, 줄이지 못하면 원본을 그대로 쓴다. */
+  async function downscale(url, maxSide) {
+    try {
+      var img = await new Promise(function (resolve, reject) {
+        var im = new Image();
+        im.onload = function () { resolve(im); };
+        im.onerror = reject;
+        im.src = url;
+      });
+      var w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+      var side = maxSide || 512;
+      if (!w || !h || Math.max(w, h) <= side) return url;
+      var scale = side / Math.max(w, h);
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * scale));
+      cv.height = Math.max(1, Math.round(h * scale));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      var blob = await new Promise(function (resolve) { cv.toBlob(resolve, 'image/jpeg', 0.82); });
+      if (!blob) return url;
+      var small = URL.createObjectURL(blob);
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      return small;
+    } catch (e) { return url; }
+  }
+  /* 사진 한 장의 표시용 주소(blob:)를 돌려준다. 실패하면 throw. */
+  async function imageUrl(fileId, size, opts) {
+    var o = opts || {};
+    var fid = String(fileId || '').replace(/[^A-Za-z0-9_-]/g, '');
+    if (!fid) throw new Error('사진 주소가 없어요');
+    if (!valid()) throw new Error('Google 연결이 필요해요. ‘Google 다시 연결’을 눌러 주세요.');
+    var px = Math.max(64, Math.min(2048, Math.round(size || 400)));
+    var key = fid + '|' + (o.original ? 'orig' : px);
+    var hit = cacheGet(key);
+    if (hit) return hit;
+    var url = '';
+    /* ① 서명 썸네일 — 작고 빠르다. 원본을 원할 때는 건너뛴다. */
+    if (!o.original && !o.skipThumb) {
+      var rec = thumbLinks[fid];
+      if (!rec || Date.now() - rec.at > THUMB_LINK_TTL) {
+        var fresh = await refreshThumbLink(fid);
+        if (fresh) rec = thumbLinks[fid];
+      }
+      if (rec) {
+        try { url = await fetchBlobUrl(sizedLink(rec.link, px), false); }
+        catch (e) {
+          /* 만료된 서명 링크 — 다음에 다시 받아오도록 표시해 두고 원본으로 간다. */
+          if (thumbLinks[fid]) thumbLinks[fid] = { link: thumbLinks[fid].link, at: 0 };
+          url = '';
+        }
+      }
+    }
+    /* ② Drive API 원본 — Bearer 토큰이면 쿠키 없이도 확실히 열린다. */
+    if (!url) {
+      url = await fetchBlobUrl(DRIVE + '/files/' + encodeURIComponent(fid) + '?alt=media&supportsAllDrives=true', true);
+    }
+    if (!o.original) url = await downscale(url, px <= 400 ? 480 : 1200);
+    return cachePut(key, url);
+  }
+
   return {
     connect: connect, status: status, valid: valid, setToken: setToken, getToken: getToken,
     clearToken: clearToken, expiry: expiry, redirectUri: redirectUri,
     adoptHash: adoptHash, hasPending: hasPending, clearPending: clearPending, takeReturn: takeReturn,
     isMobileClient: isMobileClient, startRedirect: startRedirect,
     listFiles: listFiles, listFolders: listFolders, getFile: getFile, createFolder: createFolder, uploadFile: uploadFile,
-    trashFile: trashFile, download: download, thumbUrl: thumbUrl, viewUrl: viewUrl, folderUrl: folderUrl
+    trashFile: trashFile, download: download, thumbUrl: thumbUrl, viewUrl: viewUrl, folderUrl: folderUrl,
+    imageUrl: imageUrl, clearImageCache: clearImageCache, rememberThumbs: rememberThumbs, sizedLink: sizedLink
   };
 })();
 
@@ -3217,6 +3449,7 @@ var App = (function () {
   var state = null;
   var storageOk = true;
   var userTouched = false;
+  var photoDedupePending = false;
   var modalKind = '';
   var currentId = '';
   var reviewWishId = '';
@@ -3325,7 +3558,14 @@ var App = (function () {
     try { raw = window.localStorage.getItem(C.STORE_KEY); }
     catch (e) { storageOk = false; return null; }
     if (!raw) return null;
-    try { return C.normalizeData(JSON.parse(raw)); }
+    try {
+      var parsed = JSON.parse(raw);
+      var next = C.normalizeData(parsed);
+      /* v1.1.5 · 예전에 같은 Drive 파일이 두 줄로 남은 경우 — 부팅 때 한 번 접고 서버에도 반영한다. */
+      var rawPhotos = parsed && Array.isArray(parsed.photos) ? parsed.photos.length : 0;
+      if (rawPhotos > next.photos.length) { photoDedupePending = true; }
+      return next;
+    }
     catch (e) { return null; }
   }
   function save(opts) {
@@ -4070,14 +4310,70 @@ var App = (function () {
     }
     grid.innerHTML = list.map(function (p) {
       var isVideo = /^video\//.test(p.mime);
-      return '<button class="photo-cell" type="button" data-act="open-photo" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 크게 보기">' +
+      return '<button class="photo-cell' + (isVideo ? ' is-video' : '') + '" type="button" data-act="open-photo" data-id="' + esc(p.id) + '" data-fid="' + esc(p.fileId) + '" aria-label="' + esc(p.name) + ' 크게 보기">' +
         '<span class="ph-fallback">' + (isVideo ? '🎬' : '🖼️') + '</span>' +
-        '<img src="' + esc(Drive.thumbUrl(p.fileId, 400)) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async">' +
+        (isVideo ? '' : '<img alt="" loading="lazy" decoding="async">') +
         (isVideo ? '<span class="ph-who">▶ 동영상</span>' : '') +
         (isVideo ? '' : '<span class="ph-who">' + esc(whoListText(p.by, 2)) + '</span>') +
         (p.takenAt ? '<span class="ph-date">' + esc(p.takenAt.slice(5).replace('-', '.')) + '</span>' : '') +
         '</button>';
     }).join('');
+    hydratePhotoThumbs();
+  }
+  /* v1.1.5 · 썸네일은 쿠키 없는 <img src="drive.google.com/thumbnail…"> 대신
+     Bearer/서명 링크로 받은 blob: 주소를 넣는다. 화면에 가까운 카드만 먼저 채운다. */
+  var thumbObserver = null;
+  function hydratePhotoThumbs() {
+    var grid = $('photoGrid');
+    if (!grid) return;
+    if (thumbObserver) { try { thumbObserver.disconnect(); } catch (e) {} thumbObserver = null; }
+    var cells = Array.prototype.slice.call(grid.querySelectorAll('.photo-cell[data-fid]')).filter(function (c) {
+      return !c.classList.contains('is-video');
+    });
+    cells.forEach(function (c) { c.classList.remove('has-img', 'no-img'); });
+    if (!cells.length) return;
+    if (typeof IntersectionObserver === 'function') {
+      thumbObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var c = en.target;
+          thumbObserver.unobserve(c);
+          fillPhotoThumb(c);
+        });
+      }, { root: null, rootMargin: '320px 0px' });
+      cells.forEach(function (c) { thumbObserver.observe(c); });
+    } else {
+      cells.forEach(fillPhotoThumb);
+    }
+  }
+  function fillPhotoThumb(cell) {
+    var fid = cell.getAttribute('data-fid') || '';
+    var img = cell.querySelector('img');
+    if (!img || !fid || cell.classList.contains('has-img')) return;
+    if (cell.getAttribute('data-loading') === '1') return;
+    cell.setAttribute('data-loading', '1');
+    Drive.imageUrl(fid, 400).then(function (url) {
+      if (!cell.isConnected) return;
+      cell.removeAttribute('data-loading');
+      img.onload = function () {
+        cell.classList.add('has-img');
+        cell.classList.remove('no-img');
+      };
+      img.onerror = function () {
+        cell.classList.add('no-img');
+        cell.removeAttribute('data-loading');
+        img.onload = null; img.onerror = null;
+      };
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0) {
+        cell.classList.add('has-img');
+        cell.classList.remove('no-img');
+      }
+    }).catch(function (e) {
+      cell.removeAttribute('data-loading');
+      cell.classList.add('no-img');
+      cell.setAttribute('title', (e && e.message) || '사진을 불러오지 못했어요');
+    });
   }
   function photoSetupHtml() {
     var folder = state.settings.driveFolder;
@@ -4115,6 +4411,18 @@ var App = (function () {
       }).join('');
   }
 
+  /* v1.1.5 · 파일 이름(20261129_144016.jpg)이나 만든 날짜에서 찍은 날을 얻는다.
+     Drive 목록으로 새로 들어온 사진도 날짜 배지가 붙도록. */
+  function photoTakenFrom(name, createdIso) {
+    var m = String(name || '').match(/(20\d{2})[.\-_]?(\d{2})[.\-_]?(\d{2})/);
+    if (m) {
+      var k = m[1] + '-' + m[2] + '-' + m[3];
+      if (C.parseDateKey(k)) return k;
+    }
+    var t = String(createdIso || '').slice(0, 10);
+    return C.parseDateKey(t) || '';
+  }
+
   async function loadPhotos(silent) {
     var folder = state.settings.driveFolder;
     if (!folder.id) { renderPhotos(); return; }
@@ -4132,13 +4440,21 @@ var App = (function () {
         page = res.nextPageToken;
         if (!page) break;
       }
+      var before = state.photos;
+      /* v1.1.5 · 예전에 같은 Drive 파일이 두 줄로 들어온 기록을 여기서 먼저 접는다. */
+      var clean = C.dedupePhotos(before);
       var byFile = {};
-      state.photos.forEach(function (p) { byFile[p.fileId] = p; });
+      clean.forEach(function (p) { byFile[p.fileId] = p; });
       var next = [];
+      var listed = {};
       all.forEach(function (f) {
         if (!/^image\//.test(f.mimeType || '')) return;
+        if (!f.id || listed[f.id]) return;   /* Drive 목록에 같은 파일이 두 번 와도 한 장 */
+        listed[f.id] = 1;
         var old = byFile[f.id];
         var dim = f.imageMediaMetadata || {};
+        var created = f.createdTime || (old ? old.createdAt : '') || nowIso();
+        var taken = (old && old.takenAt) || photoTakenFrom(f.name, created);
         next.push({
           id: old ? old.id : C.uid('ph'),
           fileId: f.id,
@@ -4149,25 +4465,25 @@ var App = (function () {
           h: dim.height || (old ? old.h : 0),
           desc: old ? old.desc : '',
           by: old ? old.by : [myWho()],
-          takenAt: old ? old.takenAt : '',
-          createdAt: old ? old.createdAt : (f.createdTime || nowIso()),
-          updatedAt: old ? old.updatedAt : (f.createdTime || nowIso())
+          takenAt: taken,
+          createdAt: old ? old.createdAt : created,
+          updatedAt: old ? old.updatedAt : created
         });
       });
-      // 방금 올린 사진이 Drive 목록에 아직 안 보일 때 잠시 유지 (최근 10분)
-      var listed = {};
-      next.forEach(function (p) { listed[p.fileId] = 1; });
+      /* 방금 올린 사진이 Drive 목록에 아직 안 보일 때 잠시 유지 (최근 10분) */
       var recentCut = Date.now() - 10 * 60 * 1000;
-      state.photos.forEach(function (p) {
+      clean.forEach(function (p) {
         if (listed[p.fileId]) return;
         var t = Date.parse(p.createdAt || '') || 0;
         if (t > recentCut) { next.push(p); listed[p.fileId] = 1; }
       });
-      var changed = JSON.stringify(next.map(function (p) { return p.fileId + '|' + p.name; })) !==
-        JSON.stringify(state.photos.map(function (p) { return p.fileId + '|' + p.name; }));
+      next = C.dedupePhotos(next);
+      var changed = JSON.stringify(next.map(function (p) { return p.fileId + '|' + p.name + '|' + (p.takenAt || ''); })) !=
+        JSON.stringify(before.map(function (p) { return p.fileId + '|' + p.name + '|' + (p.takenAt || ''); }));
       state.photos = next;
       dm.listState = 'ready';
       dm.loadedAt = Date.now();
+      /* 중복이 접혔거나 날짜가 채워졌으면 이 기기와 둘의 서버에 바로 반영한다. */
       if (changed) { save(); }
       renderPhotos();
     } catch (e) {
@@ -4333,6 +4649,8 @@ var App = (function () {
           });
           row.state = 'done'; row.pct = 1;
           doneCount += 1;
+          /* v1.1.5 · 업로드 직후 목록 재조회분과 겹쳐도 fileId 기준으로 한 장만 남긴다. */
+          state.photos = C.dedupePhotos(state.photos);
           save(); renderPhotos(); renderUploads();
         } catch (e) {
           row.state = 'error';
@@ -4381,7 +4699,8 @@ var App = (function () {
     if (img && img.getAttribute('data-fid') !== p.fileId) {
       img.setAttribute('data-fid', p.fileId);
       img.alt = p.name;
-      img.src = Drive.thumbUrl(p.fileId, 1600);
+      img.removeAttribute('src');
+      loadLightboxImage(p);
     }
     fill($('lbMeta'), '<span>' + esc(whoListText(p.by)) + '</span>' +
       (p.takenAt ? '<span>· ' + esc(C.formatDotDate(p.takenAt)) + '</span>' : '') +
@@ -4394,6 +4713,43 @@ var App = (function () {
     var next = document.querySelector('.lb-nav.next');
     if (prev) prev.style.display = multi ? '' : 'none';
     if (next) next.style.display = multi ? '' : 'none';
+  }
+  /* v1.1.5 · 라이트박스도 <img src="drive.google.com/thumbnail"> 대신 Bearer 로 받은 원본(blob)을 바른다. */
+  function loadLightboxImage(p) {
+    var img = $('lbImg');
+    var spin = $('lbSpin');
+    var retry = $('lbRetry');
+    var msg = $('lbRetryMsg');
+    if (!img) return;
+    dm.lbSeq = (dm.lbSeq || 0) + 1;
+    var seq = dm.lbSeq;
+    if (spin) spin.hidden = false;
+    if (retry) retry.hidden = true;
+    if (/^video\//.test(p.mime)) {
+      if (spin) spin.hidden = true;
+      return;
+    }
+    Drive.imageUrl(p.fileId, 1600, { original: true }).then(function (url) {
+      if (seq !== dm.lbSeq || !img.isConnected) return;
+      img.onload = function () {
+        if (seq !== dm.lbSeq) return;
+        if (spin) spin.hidden = true;
+        if (retry) retry.hidden = true;
+      };
+      img.onerror = function () {
+        if (seq !== dm.lbSeq) return;
+        if (spin) spin.hidden = true;
+        if (msg) msg.textContent = '사진을 표시하지 못했어요';
+        if (retry) retry.hidden = false;
+      };
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0 && spin) spin.hidden = true;
+    }).catch(function (e) {
+      if (seq !== dm.lbSeq) return;
+      if (spin) spin.hidden = true;
+      if (msg) msg.textContent = (e && e.message) || '사진을 불러오지 못했어요';
+      if (retry) retry.hidden = false;
+    });
   }
   function lbStep(delta) {
     if (!dm.lbList || dm.lbList.length < 2) return;
@@ -4671,7 +5027,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.4 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.5 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -5870,6 +6226,13 @@ var App = (function () {
       Drive.download(p.fileId, p.name).catch(function (e) { toast(e.message || '다운로드하지 못했어요'); });
     },
     'lb-desc': function () { if (ui.lbId) openPhotoModal({ id: ui.lbId }); },
+    'lb-retry': function () {
+      var p = find('photos', ui.lbId);
+      if (!p) return;
+      var img = $('lbImg');
+      if (img) { img.removeAttribute('data-fid'); img.removeAttribute('src'); }
+      renderLightbox();
+    },
     'lb-edit': function () { if (ui.lbId) openPhotoModal({ id: ui.lbId }); },
     'lb-delete': function () { if (ui.lbId) confirmModal('사진 삭제', 'Drive 휴지통으로 옮깁니다. 상대 화면에서도 사라져요.', '삭제', 'delete-photo', ui.lbId); },
     'sync-now': function () { doSyncNow(); },
@@ -6058,6 +6421,24 @@ var App = (function () {
    * 팝업 없이(또는 Android 앱의 브라우저에서) 승인을 마치고 돌아온 경우를 처리한다(v1.0.1).
    * #access_token=… 이면 토큰을 저장하고 사진 탭으로 데려가며, #error=… 이면 이유를 알려 준다.
    */
+  /* v1.1.5 · 팝업 창에서 이 앱이 열렸다면 앱을 부팅하지 않는다.
+     받은 OAuth 결과(해시)를 연 창(opener)에 넘기고 스스로 닫아, 팝업 안에 ‘우리 둘’이 열리는 일을 막는다. */
+  function relayAuthToOpener() {
+    try {
+      if (!window.opener || window.opener === window) return false;
+      var hash = String(window.location.hash || '').replace(/^#/, '');
+      if (hash.indexOf('access_token=') < 0 && hash.indexOf('error=') < 0) return false;
+      try { window.opener.postMessage({ type: 'couple-google-auth', hash: hash }, window.location.origin); } catch (e) {}
+      window.__coupleAuthRelayed = true;
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+      try {
+        document.body.innerHTML = '<div style="min-height:100vh;display:grid;place-items:center;font:600 14px/1.6 system-ui,sans-serif;color:#5b4a52;text-align:center;padding:24px">Google 연결을 마쳤어요.<br>이 창은 곧 닫힙니다.</div>';
+      } catch (e) {}
+      setTimeout(function () { try { window.close(); } catch (e) {} }, 80);
+      return true;
+    } catch (e) { return false; }
+  }
+
   function parseGoogleReturn() {
     var pending = null;
     var res = null;
@@ -6080,6 +6461,8 @@ var App = (function () {
 
   /* ------------------------------ 시작 ------------------------------ */
   function boot() {
+    /* 팝업 안에서 열린 경우 — 앱을 그리지 않고 결과만 연 창에 넘긴다. */
+    if (relayAuthToOpener()) return;
     state = loadState();
     if (!state) {
       state = C.sampleData();
@@ -6097,6 +6480,12 @@ var App = (function () {
     renderAll();
     setupSync();
     registerSW();
+    /* v1.1.5 · 부팅 때 접힌 사진 중복을 기기와 둘의 서버에 바로 반영한다. */
+    if (photoDedupePending) {
+      photoDedupePending = false;
+      save();
+      renderPhotos();
+    }
     if (state.meta.welcome) {
       state.meta.welcome = false;
       save({ remote: true });
@@ -6104,6 +6493,25 @@ var App = (function () {
     }
     /* 첫 실행의 예시 안내보다 연결 안내가 남도록 복귀 처리는 마지막에 한다. */
     parseGoogleReturn();
+    /* 팝업에서 넘어온 연결 결과(안전장치 경로)도 같은 방식으로 받는다. */
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('message', function (ev) {
+        try {
+          if (!ev || ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'couple-google-auth') return;
+          var r = Drive.adoptHash(String(ev.data.hash || ''));
+          if (!r) return;
+          if (r.ok) {
+            dm.loadedAt = 0;
+            setTab('photos');
+            renderPhotos();
+            toast('Google에 연결했어요');
+            if (state && state.settings.driveFolder && state.settings.driveFolder.id) loadPhotos(true);
+          } else {
+            toast(r.error || 'Google 연결을 하지 못했어요');
+          }
+        } catch (e) {}
+      });
+    }
     /* 페이지를 다시 읽지 않고 해시만 바뀌거나(일부 모바일 브라우저) 뒤로가기로 되살아난 경우도 처리한다. */
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('hashchange', function () { parseGoogleReturn(); });
@@ -6132,6 +6540,7 @@ var App = (function () {
         var item = C.normalizeData({ settings: state.settings, people: state.people, photos: [p] }).photos[0];
         if (!item) return;
         state.photos.push(item);
+        state.photos = C.dedupePhotos(state.photos);
         save({ remote: true });
         renderPhotos();
       },
