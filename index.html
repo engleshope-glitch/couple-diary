@@ -984,7 +984,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.5';
+  var APP_VERSION = '1.1.6';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   var DEFAULT_GOOGLE_CLIENT_ID = '1035873579295-r59plmgjokvp48kdruqh8a7lnkckb58h.apps.googleusercontent.com';
@@ -4075,8 +4075,7 @@ var App = (function () {
           return '<button class="chip' + (ui.whoFilter === p.key ? ' on' : '') + '"' +
             (p.color ? ' style="--c:' + esc(p.color) + '"' : '') +
             ' type="button" data-act="todo-who" data-who="' + esc(p.key) + '">' + esc((p.emoji ? p.emoji + ' ' : '') + p.label) + '</button>';
-        }).join('') +
-        '<button class="chip" type="button" data-act="manage-people" aria-label="사람 · 담당 관리">⚙ 담당</button>';
+        }).join('');
     }
     var stats = C.todoStats(state.todos);
     var bar = $('todoBar');
@@ -4944,28 +4943,19 @@ var App = (function () {
       return '<button type="button" class="' + (n === kidNames.length ? 'on' : '') + '" data-act="kid-count" data-val="' + n + '" aria-pressed="' + (n === kidNames.length ? 'true' : 'false') + '">' + (n ? n + '명' : '없음') + '</button>';
     }).join('');
     var kidsCard = '<div class="sheet-card" id="kidsCard"><h3>👶 아이들 설정</h3>' +
-      '<p class="sheet-sub">아이 수(0~5명)와 이름을 정하면 사람·담당 목록에 각각 들어가요. ‘아이들’ 묶음도 그대로 쓸 수 있어요.</p>' +
+      '<p class="sheet-sub">아이 수(0~5명)와 이름을 정하면 담당 칩·필터에 각각 들어가요. ‘아이들’ 묶음도 그대로 쓸 수 있어요.</p>' +
       '<div class="field-row"><label>아이 수</label><div class="picker kid-count" data-kid-count role="group" aria-label="아이 수">' + kidCountBtns + '</div>' +
       '<input type="hidden" id="fChildCount" value="' + kidNames.length + '"></div>' +
       '<div id="kidRows">' + kidRows + '</div>' +
       '<button class="primary-btn" type="button" data-act="save-children" style="width:100%;margin-top:11px">아이들 저장</button>' +
       '<p class="settings-note">이름을 비우면 첫째·둘째처럼 채워요. 아이 수를 줄이면 그 아이의 일정·할일·메모·리뷰·사진 담당은 <b>아이들</b>로 옮겨집니다.</p></div>';
 
-    var personRows = state.people.map(function (p, i) {
-      var kid = C.isChildKey(p.key);
-      return '<div class="cat-row' + (kid ? ' kid-row-person' : '') + '"' + (p.color ? ' style="--c:' + esc(p.color) + '"' : '') + '>' +
-        (p.color ? '<span class="sw"></span>' : '<span class="sw" style="background:color-mix(in srgb, var(--line) 85%, transparent);box-shadow:none"></span>') +
-        (p.emoji ? '<span class="em">' + esc(p.emoji) + '</span>' : '') +
-        '<span class="nm">' + esc(p.label) + '</span>' +
-        (kid ? '<span class="hint" style="margin-left:2px">아이</span>' : '') +
-        '<button class="ord-btn" type="button" data-act="person-up" data-id="' + esc(p.key) + '"' + (i === 0 || kid ? ' disabled' : '') + ' aria-label="위로">↑</button>' +
-        '<button class="ord-btn" type="button" data-act="person-down" data-id="' + esc(p.key) + '"' + (i === state.people.length - 1 || kid ? ' disabled' : '') + ' aria-label="아래로">↓</button>' +
-        '<button class="icon-btn sm" type="button" data-act="person-edit" data-id="' + esc(p.key) + '" aria-label="사람 수정">' + ic('edit') + '</button>' +
-        (kid ? '' : '<button class="icon-btn sm" type="button" data-act="person-del" data-id="' + esc(p.key) + '" aria-label="사람 삭제">' + ic('trash') + '</button>') + '</div>';
-    }).join('');
+    /* v1.1.6 · 설정의 ‘💑 사람 · 담당’ 카드는 이름·호칭과 👶 아이들 설정으로 대체되어 화면에서 뺐다.
+       저장된 state.people(커스텀 사람·k1~k5 매핑)은 normalizePeople이 그대로 보존하고,
+       담당 칩·필터·선택지는 state.people을 그대로 읽으므로 예전 데이터도 끊기지 않는다. */
 
     box.innerHTML =
-      '<div class="sheet-card"><h3>우리 이름 · 호칭</h3><p class="sheet-sub">앱 전체에 이 이름이 쓰여요</p>' +
+      '<div class="sheet-card"><h3>우리 이름 · 호칭</h3><p class="sheet-sub">앱 전체 이름과 담당 칩에 이 이름이 쓰여요</p>' +
         '<div class="field-row" style="margin-bottom:9px"><label for="setTitle">앱 이름</label><input class="field" id="setTitle" maxlength="24" value="' + esc(s.title) + '"></div>' +
         '<div class="field-grid" style="margin-bottom:9px">' + personFields + '</div>' +
         '<div class="field-row" style="margin-bottom:10px"><label for="setMe">이 기기에서 나는</label><select class="field" id="setMe">' + meSel + '</select></div>' +
@@ -4980,10 +4970,6 @@ var App = (function () {
       '<div class="sheet-card" id="placeCatsCard"><h3>🏨 리뷰 종류</h3><p class="sheet-sub">장소 리뷰와 위시리스트의 종류예요. 이름·아이콘·색을 바꾸고 ↑↓로 순서를 바꿀 수 있어요</p>' + placeRows +
         '<button class="ghost-btn" type="button" data-act="pc-add" style="width:100%;margin-top:10px;justify-content:center">＋ 종류 추가</button>' +
         '<p class="settings-note">종류를 지우면 그 종류의 리뷰·위시는 <b>기타</b>로 옮겨집니다.</p></div>' +
-
-      '<div class="sheet-card" id="peopleCard"><h3>💑 사람 · 담당</h3><p class="sheet-sub">일정·할일·메모·리뷰·사진의 담당 칩이에요. 새 사람(가족·반려견 등)을 더하거나 이름을 바꿀 수 있어요. 아이들은 👶 아이들 설정에서 관리해요</p>' + personRows +
-        '<button class="ghost-btn" type="button" data-act="person-add" style="width:100%;margin-top:10px;justify-content:center">＋ 사람 추가</button>' +
-        '<p class="settings-note">사람을 지우면 그 사람의 할일·일정·메모는 <b>함께</b>로, 리뷰·사진 기록은 상대에게 옮겨집니다. ‘함께’는 지울 수 없어요.</p></div>' +
 
       '<div class="sheet-card"><h3>D-day 관리</h3><p class="sheet-sub">사귄 날, 다가오는 여행, 생일… 여러 개 등록할 수 있어요</p>' + ddRows +
         '<button class="ghost-btn" type="button" data-act="add-dday" style="width:100%;margin-top:10px;justify-content:center">＋ D-day 추가</button></div>' +
@@ -5027,7 +5013,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.5 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.6 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -5104,7 +5090,7 @@ var App = (function () {
     save();
     renderAll();
     renderSettings();
-    toast(n ? ('아이 ' + n + '명을 저장했어요 · 사람·담당에 들어갔어요') : '아이들 설정을 비웠어요 · 아이들 묶음은 그대로 쓸 수 있어요');
+    toast(n ? ('아이 ' + n + '명을 저장했어요 · 담당 칩에 들어갔어요') : '아이들 설정을 비웠어요 · 아이들 묶음은 그대로 쓸 수 있어요');
   }
 
   function saveFolderSettings() {
@@ -6068,7 +6054,6 @@ var App = (function () {
     'cat-edit': function (el) { currentId = el.getAttribute('data-id'); openCategoryModal({ id: currentId }); },
     'cat-del': function (el) { confirmModal('분류 삭제', '이 분류의 일정은 기타로 옮겨집니다.', '삭제', 'delete-cat', el.getAttribute('data-id')); },
     'manage-place': function () { openSettingsAt('placeCatsCard'); },
-    'manage-people': function () { openSettingsAt('peopleCard'); },
     'pc-add': function () { currentId = ''; openPlaceCatModal({}); },
     'pc-edit': function (el) { currentId = el.getAttribute('data-id'); openPlaceCatModal({ id: currentId }); },
     'pc-del': function (el) {
