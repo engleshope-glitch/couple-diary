@@ -49,11 +49,11 @@ html{-webkit-text-size-adjust:100%}
   --lav-deep:#8b76c4;
   --butter-deep:#b98f3c;
   --peach-deep:#c97f5d;
-  --c-date:#f4a3b6;
-  --c-kids:#f3c877;
-  --c-trip:#8fd2bd;
-  --c-anniv:#b9a5e8;
-  --c-etc:#efad8f;
+  --c-date:#9A4A60;
+  --c-kids:#966E2E;
+  --c-trip:#2C6C78;
+  --c-anniv:#6C5A98;
+  --c-etc:#5A667A;
   --shadow:0 1px 2px rgba(120,80,90,.04),0 8px 24px rgba(168,116,128,.10);
   --shadow-sm:0 1px 2px rgba(120,80,90,.05),0 4px 12px rgba(168,116,128,.08);
   --radius:22px;
@@ -88,11 +88,11 @@ html{-webkit-text-size-adjust:100%}
   --lav-deep:#c4b2f2;
   --butter-deep:#e5c479;
   --peach-deep:#eab08f;
-  --c-date:#f0a0b3;
-  --c-kids:#e9c47c;
-  --c-trip:#7fcbb2;
-  --c-anniv:#b7a3e8;
-  --c-etc:#e2a184;
+  --c-date:#DEAFBC;
+  --c-kids:#DECCAF;
+  --c-trip:#AFD7DE;
+  --c-anniv:#BFB5D9;
+  --c-etc:#BCC4D1;
   --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.30);
   --shadow-sm:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
   --overlay:rgba(8,4,10,.62);
@@ -329,8 +329,8 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .cal-bar[data-room="1"]{height:auto;min-height:var(--lrow);max-height:calc(var(--lrow) * 2 + var(--lgap));align-self:start;padding-top:0;white-space:normal}
 .cal-bar[data-room="1"] .b-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2}
 .cal-over{pointer-events:none;display:flex;align-items:center;justify-content:center;height:var(--lrow);margin:0 1px;border-radius:5px;background:color-mix(in srgb,var(--muted) 15%,var(--card-2));color:var(--muted);font-size:9px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-:root[data-theme="dark"] .cal-bar{background:color-mix(in srgb,var(--c,var(--rose)) 28%,var(--card-2))}
-:root[data-theme="dark"] .cal-bar.one{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,var(--rose)) 45%,transparent)}
+:root[data-theme="dark"] .cal-bar{background:color-mix(in srgb,var(--cd,var(--c,var(--rose))) 26%,var(--card-2))}
+:root[data-theme="dark"] .cal-bar.one{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cd,var(--c,var(--rose))) 45%,transparent)}
 :root[data-theme="dark"] .cal-over{background:color-mix(in srgb,var(--muted) 20%,var(--card-2));color:var(--ink-2)}
 .cal-legend{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
 .cal-legend span{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);font-weight:700}
@@ -427,7 +427,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .wish-grid{display:grid;gap:10px}
 .wish{position:relative;border-radius:18px;border:1px solid var(--line);background:var(--card);padding:13px 13px 12px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:6px}
 .wish-top{display:flex;align-items:flex-start;gap:8px}
-.wish-emoji{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:16px;background:var(--card-2);flex:none}
+.wish-emoji{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:16px;background:color-mix(in srgb,var(--c,var(--card-2)) 22%,var(--card-2));flex:none}
 .wish-t{font-size:14px;font-weight:800;letter-spacing:-.02em;line-height:1.35;word-break:break-word;min-width:0;flex:1}
 .wish-region{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-top:2px}
 .wish-memo{font-size:12px;color:var(--ink-2);line-height:1.5;white-space:pre-wrap;word-break:break-word}
@@ -564,10 +564,37 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .picker{display:flex;flex-wrap:wrap;gap:6px}
 .picker button{height:34px;padding:0 12px;border-radius:11px;border:1px solid var(--line-2);background:var(--card);font-size:12.5px;font-weight:750;color:var(--ink-2);display:inline-flex;align-items:center;gap:5px}
 .picker button.on{background:var(--rose-soft);border-color:color-mix(in srgb,var(--rose) 45%,transparent);color:var(--rose-deep)}
+/* v1.1.7 · 분류 선택지 앞의 색 점 — 24색 ID 도 색으로 보이게 */
+.picker .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--c,var(--muted));box-shadow:0 0 0 2px color-mix(in srgb,var(--c,var(--muted)) 18%,transparent)}
+:root[data-theme="dark"] .picker .dot{background:var(--cd,var(--c,var(--muted)))}
 .picker.colors button{width:40px;height:40px;padding:0;border-radius:13px;border:2px solid transparent;font-size:0;position:relative}
 .picker.colors button.on{border-color:var(--rose);box-shadow:0 0 0 3px color-mix(in srgb,var(--rose) 18%,transparent)}
 .picker.colors button .sw{position:absolute;inset:3px;border-radius:9px;background:var(--c)}
 .picker.colors button .sw:after{content:"";position:absolute;inset:0;border-radius:9px;background:linear-gradient(150deg,rgba(255,255,255,.35),transparent 60%)}
+/* v1.1.7 · 분류 색 24색 그리드 — 넓은 화면 8×3, 좁은 화면 6×4. 선택은 테두리 + 체크, 색마다 이름 라벨 */
+.picker.colors.cat-palette{display:flex;flex-direction:column;flex-wrap:nowrap;gap:8px;width:100%;flex:0 0 auto}
+.cat-palette .palette-extra{display:flex;flex-wrap:wrap;gap:6px}
+/* 색 줄은 모달 본문이 좁아도 줄어들지 않게 — 그리드가 아래 안내문을 덮지 않도록 */
+.field-row.color-row{flex:0 0 auto}
+.cat-palette .palette-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 5px}
+@media (min-width:470px){.cat-palette .palette-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.picker.colors.cat-palette .pal{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;height:auto;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;font-size:0;position:relative;transition:transform .12s ease}
+.picker.colors.cat-palette .pal .sw{position:relative;display:block;width:100%;max-width:38px;aspect-ratio:1/1;border-radius:11px;background:var(--c,#cfcfcf);box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)}
+.picker.colors.cat-palette .pal .sw:after{content:"";position:absolute;inset:0;border-radius:11px;background:linear-gradient(150deg,rgba(255,255,255,.26),transparent 62%)}
+.picker.colors.cat-palette .pal .chk{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1;color:var(--ci,#fff);opacity:0;transition:opacity .12s ease}
+.picker.colors.cat-palette .pal .nm{font-size:9.5px;font-weight:750;color:var(--muted);line-height:1.15;letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker.colors.cat-palette .pal.on .sw{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--rose),inset 0 0 0 1px rgba(0,0,0,.10)}
+.picker.colors.cat-palette .pal.on .chk{opacity:1}
+.picker.colors.cat-palette .pal.on .nm{color:var(--rose-deep);font-weight:850}
+.picker.colors.cat-palette .pal.extra{flex-direction:row;width:auto;height:auto;gap:6px;padding:5px 9px;border:1px solid var(--line-2);border-radius:11px;background:var(--card)}
+.picker.colors.cat-palette .pal.extra .sw{width:16px;height:16px;max-width:none;aspect-ratio:auto;border-radius:6px}
+.picker.colors.cat-palette .pal.extra .sw:after{border-radius:6px}
+.picker.colors.cat-palette .pal.extra .nm{font-size:11px;letter-spacing:-.02em}
+.picker.colors.cat-palette .pal.extra.on{border-color:color-mix(in srgb,var(--rose) 45%,transparent);background:var(--rose-soft)}
+/* 다크 모드에서는 24색의 밝은 톤(--cd)으로 그려 어떤 색이든 어두운 배경 위에서 보이게 한다 */
+:root[data-theme="dark"] .picker.colors.cat-palette .pal .sw{background:var(--cd,var(--c,#555))}
+:root[data-theme="dark"] .picker.colors.cat-palette .pal .chk{color:var(--cid,#1b1620)}
+:root[data-theme="dark"] .picker.colors.cat-palette .pal.on .sw{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--rose),inset 0 0 0 1px rgba(0,0,0,.10)}
 /* v1.1.4 · 담당 칩 다중 토글 — 누를 때마다 켜고 끄는 칩 줄 */
 .who-picker{display:flex;flex-wrap:wrap;gap:6px}
 .who-picker .chip{height:34px;padding:0 12px;border-radius:11px;font-size:12.5px;font-weight:750;color:var(--ink-2);background:var(--card);border:1px solid var(--line-2)}
@@ -589,6 +616,18 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .cat-row .nm{flex:1;min-width:0;font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cat-row .em{font-size:15px;flex:none}
 .cat-row .icon-btn.sm{box-shadow:none}
+/* v1.1.7 · 분류 색 24색 — 다크 모드에서는 각 색의 밝은 톤(--cd)으로 그린다.
+   (라이트는 대표색 --c 그대로. 예전 hex 저장분은 JS가 계산한 밝은 톤을 --cd로 준다) */
+:root[data-theme="dark"] .chip .dot{background:var(--cd,var(--c,var(--muted)));box-shadow:0 0 0 3px color-mix(in srgb,var(--cd,var(--c,var(--muted))) 22%,transparent)}
+:root[data-theme="dark"] .chip.on .dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--cd,var(--c,var(--rose))) 30%,transparent)}
+:root[data-theme="dark"] .cal-bar{border-left-color:var(--cd,var(--c,var(--rose)))}
+:root[data-theme="dark"] .cal-legend i{background:var(--cd,var(--c))}
+:root[data-theme="dark"] .ev:before{background:var(--cd,var(--c))}
+:root[data-theme="dark"] .ev .ev-emoji{background:color-mix(in srgb,var(--cd,var(--c)) 22%,var(--card))}
+:root[data-theme="dark"] .rv:before{background:linear-gradient(90deg,var(--accent-cd,var(--accent-c,var(--blush))),transparent)}
+:root[data-theme="dark"] .rv-emoji{background:color-mix(in srgb,var(--accent-cd,var(--accent-c,var(--blush))) 26%,var(--card))}
+:root[data-theme="dark"] .cat-row .sw{background:var(--cd,var(--c))}
+:root[data-theme="dark"] .wish-emoji{background:color-mix(in srgb,var(--cd,var(--c,var(--card-2))) 24%,var(--card-2))}
 .ord-btn{width:24px;height:24px;border-radius:8px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font-size:11px;font-weight:800;line-height:1;display:grid;place-items:center;flex:none;padding:0}
 .ord-btn:disabled{opacity:.32}
 .rating-picker{display:flex;gap:1px;align-items:center}
@@ -984,26 +1023,66 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.6';
+  var APP_VERSION = '1.1.7';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   var DEFAULT_GOOGLE_CLIENT_ID = '1035873579295-r59plmgjokvp48kdruqh8a7lnkckb58h.apps.googleusercontent.com';
   var GOOGLE_SCOPE = 'https://www.googleapis.com/auth/drive';
 
-  var DEFAULT_CATS = [
-    { key: 'date',  label: '데이트', emoji: '💑', color: '#f4a3b6' },
-    { key: 'kids',  label: '아이들', emoji: '👶', color: '#f3c877' },
-    { key: 'trip',  label: '여행',   emoji: '✈️', color: '#8fd2bd' },
-    { key: 'anniv', label: '기념일', emoji: '🎂', color: '#b9a5e8' },
-    { key: 'etc',   label: '기타',   emoji: '📌', color: '#efad8f' }
+  /* v1.1.7 · 분류 색 24색 — 일정수첩 v1.30 · 일정관리 v1.2.12 · DesktopCalendar v1.0.21 과
+     **같은 ID·순서·대표색(라이트)** 을 쓴다. 다크 모드에서는 각 색의 밝은 톤(dark)으로 그린다.
+     저장하는 값은 24색 ID(`blue`~`gray`)이고, 예전에 저장된 hex(`#f4a3b6` 등)는 그대로 읽어
+     라이트에서는 그 색 그대로, 다크에서는 조금 밝게 그린다(읽기 호환). */
+  var CAT_PALETTE = [
+    { id: 'blue',    label: '파랑',   light: '#5A689A', dark: '#B5BDD9' },
+    { id: 'green',   label: '초록',   light: '#487A68', dark: '#B5D9CC' },
+    { id: 'rose',    label: '장미',   light: '#9A4A60', dark: '#DEAFBC' },
+    { id: 'violet',  label: '보라',   light: '#6C5A98', dark: '#BFB5D9' },
+    { id: 'amber',   label: '황토',   light: '#966E2E', dark: '#DECCAF' },
+    { id: 'teal',    label: '청록',   light: '#2C6C78', dark: '#AFD7DE' },
+    { id: 'red',     label: '빨강',   light: '#C0392B', dark: '#DEB4AF' },
+    { id: 'coral',   label: '산호',   light: '#BC563A', dark: '#DEB9AF' },
+    { id: 'orange',  label: '주황',   light: '#AC6019', dark: '#DEC6AF' },
+    { id: 'yellow',  label: '노랑',   light: '#8D7017', dark: '#D8C897' },
+    { id: 'lime',    label: '라임',   light: '#637C1F', dark: '#C6D897' },
+    { id: 'mint',    label: '민트',   light: '#2C8267', dark: '#AFDED0' },
+    { id: 'forest',  label: '숲초록', light: '#2E7A4E', dark: '#AFDEC3' },
+    { id: 'aqua',    label: '물빛',   light: '#237E84', dark: '#AFDCDE' },
+    { id: 'sky',     label: '하늘',   light: '#3976BE', dark: '#AFC5DE' },
+    { id: 'indigo',  label: '남보라', light: '#4A4EA8', dark: '#AFB1DE' },
+    { id: 'navy',    label: '남색',   light: '#2B3A6B', dark: '#AFBADE' },
+    { id: 'purple',  label: '자보라', light: '#7A4AA8', dark: '#C7AFDE' },
+    { id: 'plum',    label: '자두',   light: '#8E3F86', dark: '#DEAFDA' },
+    { id: 'magenta', label: '자홍',   light: '#A83A99', dark: '#DEAFD8' },
+    { id: 'pink',    label: '분홍',   light: '#B8437E', dark: '#DEAFC7' },
+    { id: 'brown',   label: '갈색',   light: '#8A5A34', dark: '#DEC4AF' },
+    { id: 'slate',   label: '회청',   light: '#5A667A', dark: '#BCC4D1' },
+    { id: 'gray',    label: '회색',   light: '#70747B', dark: '#C4C6CA' }
   ];
+  var CAT_PALETTE_IDS = CAT_PALETTE.map(function (p) { return p.id; });
+  var PALETTE_BY_ID = {};
+  var PALETTE_BY_LIGHT = {};
+  CAT_PALETTE.forEach(function (p) {
+    PALETTE_BY_ID[p.id] = p;
+    PALETTE_BY_LIGHT[p.light.toLowerCase()] = p;
+  });
+
+  var DEFAULT_CATS = [
+    { key: 'date',  label: '데이트', emoji: '💑', color: 'rose' },
+    { key: 'kids',  label: '아이들', emoji: '👶', color: 'amber' },
+    { key: 'trip',  label: '여행',   emoji: '✈️', color: 'teal' },
+    { key: 'anniv', label: '기념일', emoji: '🎂', color: 'violet' },
+    { key: 'etc',   label: '기타',   emoji: '📌', color: 'slate' }
+  ];
+  /* v1.1.7 까지 분류 색으로 쓰던 파스텔 12색 — 새로 고를 수는 없지만, 예전 저장분을
+     읽을 때 기본값으로 돌려주는 데 계속 쓴다(하위 호환). */
   var CAT_COLORS = ['#f4a3b6', '#f3c877', '#8fd2bd', '#b9a5e8', '#efad8f', '#9ec7f0', '#f7b7a3', '#c3d98a', '#e2a9d8', '#8fd0d8', '#f0c48a', '#d7a3b8'];
   var PLACE_CATS = [
-    { key: 'stay',   label: '숙소',        emoji: '🏨', color: '#b9a5e8' },
-    { key: 'food',   label: '맛집',        emoji: '🍽️', color: '#efad8f' },
-    { key: 'cafe',   label: '카페',        emoji: '☕', color: '#f3c877' },
-    { key: 'outing', label: '나들이·키즈', emoji: '🎡', color: '#8fd2bd' },
-    { key: 'etc',    label: '기타',        emoji: '📍', color: '#f4a3b6' }
+    { key: 'stay',   label: '숙소',        emoji: '🏨', color: 'violet' },
+    { key: 'food',   label: '맛집',        emoji: '🍽️', color: 'coral' },
+    { key: 'cafe',   label: '카페',        emoji: '☕', color: 'amber' },
+    { key: 'outing', label: '나들이·키즈', emoji: '🎡', color: 'mint' },
+    { key: 'etc',    label: '기타',        emoji: '📍', color: 'pink' }
   ];
   var PLACE_COLORS = CAT_COLORS;
   var WHO_KEYS = ['a', 'b', 'together', 'kids'];
@@ -1450,6 +1529,79 @@ var CoupleCore = (function () {
     var s = String(c || '');
     return /^#[0-9a-fA-F]{6}$/.test(s) ? s : d;
   }
+  /* --------------------------- 분류 색 (v1.1.7) --------------------------- */
+  function hex6(v) {
+    var s = String(v == null ? '' : v).trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toUpperCase() : '';
+  }
+  /* 색의 상대 휘도(0~1) — 글자 대비를 계산할 때 쓴다 */
+  function lum(hex) {
+    var h = hex6(hex);
+    if (!h) return 0;
+    function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(parseInt(h.substr(1, 2), 16)) + 0.7152 * f(parseInt(h.substr(3, 2), 16)) + 0.0722 * f(parseInt(h.substr(5, 2), 16));
+  }
+  function contrast(a, b) {
+    var la = lum(a), lb = lum(b), hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  /* 그 색 위에 올릴 글자색 — 4.5:1 을 넘는 쪽(흰색 / 진한 잉크) */
+  function inkFor(hex) {
+    var h = hex6(hex);
+    if (!h) return '#FFFFFF';
+    return contrast(h, '#FFFFFF') >= 4.5 ? '#FFFFFF' : '#1B1620';
+  }
+  /* hex 를 흰색 쪽으로 조금 밝게 — 예전 파스텔 색의 다크 모드 톤 */
+  function lightenHex(hex, amount) {
+    var h = hex6(hex);
+    if (!h) return '';
+    var a = typeof amount === 'number' ? Math.max(0, Math.min(1, amount)) : 0.42;
+    var out = '#';
+    for (var i = 1; i < 7; i += 2) {
+      var v = parseInt(h.substr(i, 2), 16);
+      v = Math.round(v + (255 - v) * a);
+      out += (v < 16 ? '0' : '') + v.toString(16);
+    }
+    return out.toUpperCase();
+  }
+  /* 저장된 색 값(24색 ID 또는 예전 hex) → 화면에 그릴 색.
+     { id, label, hex(라이트), dark(다크), legacy(24색 밖의 예전 hex) } */
+  function resolveColor(v) {
+    var raw = String(v == null ? '' : v).trim();
+    var entry = PALETTE_BY_ID[raw.toLowerCase()];
+    if (entry) return { id: entry.id, label: entry.label, hex: entry.light, dark: entry.dark, legacy: false };
+    var h = hex6(raw);
+    if (!h) return { id: '', label: '', hex: '', dark: '', legacy: false };
+    var same = PALETTE_BY_LIGHT[h.toLowerCase()];
+    return {
+      id: same ? same.id : '',
+      label: same ? same.label : '직접 고른 색',
+      hex: h,
+      dark: same ? same.dark : lightenHex(h, 0.42),
+      legacy: true
+    };
+  }
+  /* 저장할 색 값 정규화 — 24색 ID 는 그대로, hex 는 그대로(예전 저장분 보존), 그 밖에는 기본값 */
+  function safeCatColor(v, d) {
+    var raw = String(v == null ? '' : v).trim();
+    if (PALETTE_BY_ID[raw.toLowerCase()]) return raw.toLowerCase();
+    var h = hex6(raw);
+    if (h) return h.toLowerCase();
+    return d || '';
+  }
+  /* 요소의 인라인 style 에 넣을 색 변수 — `--c:라이트;--cd:다크` (prop 을 주면 `--accent-c` 처럼) */
+  function colorVars(value, prop) {
+    var r = resolveColor(value);
+    if (!r.hex) return '';
+    var p = prop || 'c';
+    return '--' + p + ':' + r.hex + ';--' + p + 'd:' + r.dark;
+  }
+  /* 색 고르기 그리드의 한 칸 — 보이는 색(--c)과 그 위 체크 글자(--ci)를 함께 준다 */
+  function swatchVars(value) {
+    var r = resolveColor(value);
+    if (!r.hex) return '--c:var(--line-2);--cd:var(--line-2);--ci:#FFFFFF;--cid:#1B1620';
+    return '--c:' + r.hex + ';--cd:' + r.dark + ';--ci:' + inkFor(r.hex) + ';--cid:' + inkFor(r.dark);
+  }
   function parseDriveFolderId(input) {
     var s = String(input || '').trim();
     if (!s) return '';
@@ -1493,7 +1645,7 @@ var CoupleCore = (function () {
         key: key,
         label: label,
         emoji: clean(c.emoji, 8) || '📌',
-        color: safeColor(c.color, CAT_COLORS[out.length % CAT_COLORS.length])
+        color: safeCatColor(c.color, CAT_PALETTE_IDS[out.length % CAT_PALETTE_IDS.length])
       });
     });
     if (!out.length) {
@@ -1502,7 +1654,7 @@ var CoupleCore = (function () {
     }
     if (out.length > 12) out = out.slice(0, 12);
     var hasEtc = out.some(function (c) { return c.key === 'etc'; });
-    if (!hasEtc) out.push({ key: 'etc', label: '기타', emoji: '📌', color: '#efad8f' });
+    if (!hasEtc) out.push({ key: 'etc', label: '기타', emoji: '📌', color: 'slate' });
     return out;
   }
 
@@ -1522,7 +1674,7 @@ var CoupleCore = (function () {
         key: key,
         label: label,
         emoji: clean(c.emoji, 8) || '📍',
-        color: safeColor(c.color, PLACE_COLORS[out.length % PLACE_COLORS.length])
+        color: safeCatColor(c.color, CAT_PALETTE_IDS[out.length % CAT_PALETTE_IDS.length])
       });
     });
     if (!out.length) {
@@ -1552,7 +1704,7 @@ var CoupleCore = (function () {
       var label = clean(p.label, 12);
       if (!label) return;
       seen[key] = 1;
-      out.push({ key: key, label: label, emoji: clean(p.emoji, 8), color: safeColor(p.color, '') });
+      out.push({ key: key, label: label, emoji: clean(p.emoji, 8), color: safeCatColor(p.color, '') });
     });
     if (!out.length) {
       out = WHO_KEYS.map(function (k) {
@@ -2257,6 +2409,9 @@ var CoupleCore = (function () {
     APP_ID: APP_ID, APP_VERSION: APP_VERSION, VERSION: VERSION, STORE_KEY: STORE_KEY,
     DEFAULT_GOOGLE_CLIENT_ID: DEFAULT_GOOGLE_CLIENT_ID, GOOGLE_SCOPE: GOOGLE_SCOPE,
     DEFAULT_CATS: DEFAULT_CATS, CAT_COLORS: CAT_COLORS, PLACE_CATS: PLACE_CATS, PLACE_COLORS: PLACE_COLORS,
+    CAT_PALETTE: CAT_PALETTE, CAT_PALETTE_IDS: CAT_PALETTE_IDS,
+    resolveColor: resolveColor, safeCatColor: safeCatColor, colorVars: colorVars, swatchVars: swatchVars,
+    inkFor: inkFor, contrast: contrast, lightenHex: lightenHex, lum: lum,
     WHO_KEYS: WHO_KEYS, PERSON_FIELDS: PERSON_FIELDS, PERSON_TITLES: PERSON_TITLES, PERSON_DEFAULTS: PERSON_DEFAULTS, PERSON_EMOJIS: PERSON_EMOJIS,
     CHILD_KEYS: CHILD_KEYS, CHILD_DEFAULTS: CHILD_DEFAULTS, isChildKey: isChildKey, childNames: childNames,
     personList: personList, personKeys: personKeys, storeWho: storeWho, whoMatches: whoMatches, whoNamesText: whoNamesText,
@@ -3865,7 +4020,7 @@ var App = (function () {
           ? C.formatDateKo(b.e.date) + (b.e.time ? ' ' + b.e.time : '')
           : C.formatRangeKo(b.e.date, b.e.end) + (b.e.time ? ' ' + b.e.time : ''));
         var pos = 'grid-column:' + (b.s + 1) + ' / span ' + (b.en - b.s + 1) + ';grid-row:' + (b.lane + 1) +
-          (b.room ? ' / span 2' : '') + ';--c:' + esc(c.color);
+          (b.room ? ' / span 2' : '') + ';' + C.colorVars(c.color);
         var room = b.room ? ' data-room="1"' : '';
         // 하루 일정 칩은 제목만 — 좁은 칸에서 분류 색이 분류를 알려 주고 글자를 더 보여 준다
         // 보기 전용(span)이라 칸을 누르면 날짜가 선택되고, 더블터치는 그대로 일정 추가
@@ -3890,7 +4045,7 @@ var App = (function () {
     var legend = $('calLegend');
     if (legend) {
       legend.innerHTML = state.cats.map(function (c) {
-        return '<span><i style="--c:' + esc(c.color) + '"></i>' + esc(c.emoji + ' ' + c.label) + '</span>';
+        return '<span><i style="' + C.colorVars(c.color) + '"></i>' + esc(c.emoji + ' ' + c.label) + '</span>';
       }).join('') + '<span><i style="background:var(--rose)"></i>🩷 D-day</span>';
     }
     renderDayPanel();
@@ -3901,7 +4056,7 @@ var App = (function () {
     if (catBox) {
       catBox.innerHTML = '<button class="chip' + (ui.cat === 'all' ? ' on' : '') + '" type="button" data-act="cat" data-cat="all">전체</button>' +
         state.cats.map(function (c) {
-          return '<button class="chip' + (ui.cat === c.key ? ' on' : '') + '" type="button" data-act="cat" data-cat="' + esc(c.key) + '" style="--c:' + esc(c.color) + '">' +
+          return '<button class="chip' + (ui.cat === c.key ? ' on' : '') + '" type="button" data-act="cat" data-cat="' + esc(c.key) + '" style="' + C.colorVars(c.color) + '">' +
             '<i class="dot"></i>' + esc(c.emoji + ' ' + c.label) + '</button>';
         }).join('');
       syncCatsScroll();
@@ -4005,7 +4160,7 @@ var App = (function () {
   function evRow(e) {
     var c = catOf(e.cat);
     var range = C.eventIsRange(e);
-    return '<div class="ev" style="--c:' + esc(c.color) + '">' +
+    return '<div class="ev" style="' + C.colorVars(c.color) + '">' +
       '<span class="ev-emoji">' + esc(c.emoji) + '</span>' +
       '<div class="ev-body"><div class="ev-t">' + esc(e.title) +
         (e.time ? '<span class="ev-time">' + esc(C.formatTime(e.time)) + '</span>' : '') +
@@ -4073,7 +4228,7 @@ var App = (function () {
       wf.innerHTML = '<button class="chip' + (ui.whoFilter === 'all' ? ' on' : '') + '" type="button" data-act="todo-who" data-who="all">전체</button>' +
         state.people.map(function (p) {
           return '<button class="chip' + (ui.whoFilter === p.key ? ' on' : '') + '"' +
-            (p.color ? ' style="--c:' + esc(p.color) + '"' : '') +
+            (p.color ? ' style="' + C.colorVars(p.color) + '"' : '') +
             ' type="button" data-act="todo-who" data-who="' + esc(p.key) + '">' + esc((p.emoji ? p.emoji + ' ' : '') + p.label) + '</button>';
         }).join('');
     }
@@ -4153,7 +4308,7 @@ var App = (function () {
       } else {
         actions = '<button class="mini-link" type="button" data-act="wish-review" data-id="' + esc(w.id) + '">✍️ 리뷰 쓰기</button>';
       }
-      return '<div class="wish' + (w.status === 'visited' ? ' is-visited' : '') + '">' +
+      return '<div class="wish' + (w.status === 'visited' ? ' is-visited' : '') + '" style="' + C.colorVars(c.color) + '">' +
         '<div class="wish-top"><span class="wish-emoji">' + esc(c.emoji) + '</span><div style="min-width:0;flex:1"><div class="wish-t">' + esc(w.title) + '</div>' +
         '<div class="wish-region">' + (w.region ? '📍 ' + esc(w.region) + ' · ' : '') + esc(c.emoji + ' ' + c.label) + '</div></div></div>' +
         (w.memo ? '<div class="wish-memo">' + esc(w.memo) + '</div>' : '') +
@@ -4198,7 +4353,7 @@ var App = (function () {
       var starHtml = '';
       for (var i = 1; i <= 5; i += 1) starHtml += i <= on ? '★' : '<span class="off">★</span>';
       var tagCls = r.revisit === 'once' ? 'once' : (r.revisit === 'kids' ? 'kids' : 'again');
-      return '<article class="rv" data-id="' + esc(r.id) + '" style="--accent-c:' + esc(c.color) + '">' +
+      return '<article class="rv" data-id="' + esc(r.id) + '" style="' + C.colorVars(c.color, 'accent-c') + '">' +
         '<div class="rv-top-row"><span class="rv-emoji">' + esc(c.emoji) + '</span><div style="min-width:0;flex:1">' +
         '<h3 class="rv-title">' + esc(r.title) + '</h3>' +
         '<div class="rv-sub"><span class="rv-stars">' + starHtml + '<b>' + r.rating + '.0</b></span><span>' + esc(c.label) + '</span>' +
@@ -4221,7 +4376,7 @@ var App = (function () {
       chips.innerHTML = '<button class="chip' + (ui.noteWhoFilter === 'all' ? ' on' : '') + '" type="button" data-act="note-who" data-who="all">전체</button>' +
         state.people.map(function (p) {
           return '<button class="chip' + (ui.noteWhoFilter === p.key ? ' on' : '') + '"' +
-            (p.color ? ' style="--c:' + esc(p.color) + '"' : '') +
+            (p.color ? ' style="' + C.colorVars(p.color) + '"' : '') +
             ' type="button" data-act="note-who" data-who="' + esc(p.key) + '">' + esc((p.emoji ? p.emoji + ' ' : '') + p.label) + '</button>';
         }).join('');
     }
@@ -4883,7 +5038,7 @@ var App = (function () {
     }).join('') : '<p class="settings-note">아직 등록된 D-day가 없어요.</p>';
 
     var catRows = state.cats.map(function (c) {
-      return '<div class="cat-row" style="--c:' + esc(c.color) + '"><span class="sw"></span><span class="em">' + esc(c.emoji) + '</span><span class="nm">' + esc(c.label) + '</span>' +
+      return '<div class="cat-row" style="' + C.colorVars(c.color) + '"><span class="sw"></span><span class="em">' + esc(c.emoji) + '</span><span class="nm">' + esc(c.label) + '</span>' +
         '<button class="icon-btn sm" type="button" data-act="cat-edit" data-id="' + esc(c.key) + '" aria-label="분류 수정">' + ic('edit') + '</button>' +
         '<button class="icon-btn sm" type="button" data-act="cat-del" data-id="' + esc(c.key) + '" aria-label="분류 삭제">' + ic('trash') + '</button></div>';
     }).join('');
@@ -4925,7 +5080,7 @@ var App = (function () {
     }).join('');
 
     var placeRows = state.placeCats.map(function (c, i) {
-      return '<div class="cat-row" style="--c:' + esc(c.color) + '">' +
+      return '<div class="cat-row" style="' + C.colorVars(c.color) + '">' +
         '<span class="sw"></span><span class="em">' + esc(c.emoji) + '</span><span class="nm">' + esc(c.label) + '</span>' +
         '<button class="ord-btn" type="button" data-act="pc-up" data-id="' + esc(c.key) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="위로">↑</button>' +
         '<button class="ord-btn" type="button" data-act="pc-down" data-id="' + esc(c.key) + '"' + (i === state.placeCats.length - 1 ? ' disabled' : '') + ' aria-label="아래로">↓</button>' +
@@ -5013,7 +5168,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.6 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.7 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -5150,12 +5305,25 @@ var App = (function () {
         return '<button type="button" data-act="pick" data-val="' + esc(o.value) + '" class="' + (o.value === current ? 'on' : '') + '">' + o.label + '</button>';
       }).join('') + '</div>';
   }
-  function colorPicker(hiddenId, current) {
-    return '<div class="picker colors" data-picker="' + hiddenId + '" style="gap:7px">' +
+  /* v1.1.7 · 분류 색 24색 그리드 — 넓은 화면 8×3, 좁은 화면 6×4(반응형).
+     지금 값이 24색 밖의 예전 hex 면 ‘지금 색’칩을 따로 보여 주어 그 색을 잃지 않게 한다. */
+  function colorPicker(hiddenId, current, opts) {
+    var o = opts || {};
+    var cur = C.resolveColor(current);
+    var extra = '';
+    if (o.allowNone) {
+      extra += '<button type="button" class="pal extra' + (!current ? ' on' : '') + '" data-act="pick" data-val="" aria-pressed="' + (!current ? 'true' : 'false') + '" aria-label="색 없음" style="' + C.swatchVars('') + '"><span class="sw"></span><span class="nm">색 없음</span></button>';
+    }
+    if (cur.hex && !cur.id) {
+      extra += '<button type="button" class="pal extra on" data-act="pick" data-val="' + esc(cur.hex) + '" aria-pressed="true" aria-label="지금 쓰는 색" title="지금 쓰는 색 ' + esc(cur.hex) + '" style="' + C.swatchVars(cur.hex) + '"><span class="sw"></span><span class="nm">지금 색</span></button>';
+    }
+    return '<div class="picker colors cat-palette" data-picker="' + hiddenId + '" role="group" aria-label="' + esc(o.label || '분류 색 24색') + '">' +
       '<input type="hidden" id="' + hiddenId + '" value="' + esc(current) + '">' +
-      C.CAT_COLORS.map(function (c) {
-        return '<button type="button" class="' + (c === current ? 'on' : '') + '" data-act="pick" data-val="' + c + '" style="--c:' + c + '" aria-label="' + c + '"><span class="sw"></span></button>';
-      }).join('') + '</div>';
+      (extra ? '<div class="palette-extra">' + extra + '</div>' : '') +
+      '<div class="palette-grid">' + C.CAT_PALETTE.map(function (p) {
+        var on = cur.id === p.id;
+        return '<button type="button" class="pal' + (on ? ' on' : '') + '" data-act="pick" data-val="' + p.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + p.label + '" aria-label="' + p.label + '" style="' + C.swatchVars(p.id) + '"><span class="sw"><span class="chk">✓</span></span><span class="nm">' + p.label + '</span></button>';
+      }).join('') + '</div></div>';
   }
   function noteColorPicker(current) {
     var names = { peach: '피치', lavender: '라벤더', mint: '민트', butter: '버터' };
@@ -5184,7 +5352,7 @@ var App = (function () {
     var e = o.id ? find('events', o.id) : null;
     var date = e ? e.date : (C.parseDateKey(o.date) || ui.selected || today());
     var catOpts = state.cats.map(function (c) {
-      return { value: c.key, label: '<i class="dot" style="background:' + esc(c.color) + '"></i>' + esc(c.emoji + ' ' + c.label) };
+      return { value: c.key, label: '<i class="dot" style="' + C.colorVars(c.color) + '"></i>' + esc(c.emoji + ' ' + c.label) };
     });
     var body = '<div class="field-grid">' + inputRow('시작일', 'fDate', date, { type: 'date' }) +
         inputRow('종료일 (여러 날)', 'fEnd', e ? e.end : '', { type: 'date' }) + '</div>' +
@@ -5322,8 +5490,8 @@ var App = (function () {
         '<div class="picker" style="flex:1">' + emojis.map(function (e2) {
           return '<button type="button" data-act="pick-emoji" data-val="' + e2 + '" style="width:34px;padding:0;justify-content:center">' + e2 + '</button>';
         }).join('') + '</div></div></div>' +
-      '<div class="field-row"><label>색</label>' + colorPicker('fColor', c ? c.color : C.CAT_COLORS[state.cats.length % C.CAT_COLORS.length]) + '</div>' +
-      '<p class="hint">달력 점·막대·목록에 이 색이 쓰여요. 저장하면 Supabase로 상대에게도 전달됩니다.</p>';
+      '<div class="field-row color-row"><label>색</label>' + colorPicker('fColor', c ? c.color : C.CAT_PALETTE_IDS[state.cats.length % C.CAT_PALETTE_IDS.length]) + '</div>' +
+      '<p class="hint">달력 점·막대·목록에 이 색이 쓰여요. 24색 중에서 고를 수 있고, 저장하면 상대에게도 전달됩니다.</p>';
     openModal('cat', {
       title: c ? '분류 수정' : '분류 추가',
       sub: '일정을 나눠 보기 좋게',
@@ -5346,8 +5514,8 @@ var App = (function () {
         '<div class="picker" style="flex:1">' + emojis.map(function (e2) {
           return '<button type="button" data-act="pick-emoji" data-val="' + e2 + '" style="width:34px;padding:0;justify-content:center">' + e2 + '</button>';
         }).join('') + '</div></div></div>' +
-      '<div class="field-row"><label>색</label>' + colorPicker('fColor', c ? c.color : C.PLACE_COLORS[state.placeCats.length % C.PLACE_COLORS.length]) + '</div>' +
-      '<p class="hint">리뷰 카드·필터 칩·위시리스트에 이 이름·아이콘·색이 쓰여요. 저장하면 상대 기기에도 전달됩니다.</p>';
+      '<div class="field-row color-row"><label>색</label>' + colorPicker('fColor', c ? c.color : C.CAT_PALETTE_IDS[state.placeCats.length % C.CAT_PALETTE_IDS.length]) + '</div>' +
+      '<p class="hint">리뷰 카드·필터 칩·위시리스트에 이 이름·아이콘·색이 쓰여요. 24색 중에서 고를 수 있고, 저장하면 상대 기기에도 전달됩니다.</p>';
     openModal('pc', {
       title: c ? '리뷰 종류 수정' : '리뷰 종류 추가',
       sub: '장소 리뷰와 위시리스트의 종류',
@@ -5361,19 +5529,14 @@ var App = (function () {
     var o = opts || {};
     var p = o.id ? personOf(o.id) : null;
     var isBase = !!(p && C.PERSON_FIELDS[p.key]);
-    var colors = '<div class="picker colors" data-picker="fColor" style="gap:7px">' +
-      '<input type="hidden" id="fColor" value="' + esc(p ? p.color : '') + '">' +
-      '<button type="button" class="' + (!p || !p.color ? 'on' : '') + '" data-act="pick" data-val="" aria-label="색 없음" style="--c:var(--line-2)"><span class="sw"></span></button>' +
-      C.PLACE_COLORS.map(function (c) {
-        return '<button type="button" class="' + (p && c === p.color ? 'on' : '') + '" data-act="pick" data-val="' + c + '" style="--c:' + c + '" aria-label="' + c + '"><span class="sw"></span></button>';
-      }).join('') + '</div>';
+    var colors = colorPicker('fColor', p ? p.color : '', { allowNone: true, label: '사람 색 24색' });
     var body = inputRow('이름', 'fLabel', p ? p.label : '', { placeholder: '예: 가족, 반려견, 친구', maxlength: 12 }) +
       '<div class="field-row"><label for="fEmoji">아이콘 (선택)</label><div style="display:flex;gap:7px">' +
         '<input class="field" id="fEmoji" type="text" value="' + esc(p ? p.emoji : '') + '" maxlength="4" placeholder="없음" style="width:70px;text-align:center;font-size:18px">' +
         '<div class="picker" style="flex:1">' + C.PERSON_EMOJIS.map(function (e2) {
           return '<button type="button" data-act="pick-emoji" data-val="' + e2 + '" style="width:34px;padding:0;justify-content:center">' + e2 + '</button>';
         }).join('') + '</div></div></div>' +
-      '<div class="field-row"><label>색 (선택)</label>' + colors + '</div>' +
+      '<div class="field-row color-row"><label>색 (선택)</label>' + colors + '</div>' +
       '<p class="hint">' + (isBase
         ? '이 이름은 <b>우리 이름 · 호칭</b>과 함께 바뀌고, 일정·할일의 담당 칩에 쓰여요. 저장하면 상대 기기에도 전달됩니다.'
         : (p && C.isChildKey(p.key)
@@ -5573,7 +5736,7 @@ var App = (function () {
       var cLabel = C.clean(val('fLabel'), 14);
       if (!cLabel) return errFocus('fLabel', '분류 이름을 적어 주세요');
       var cEmoji = C.clean(val('fEmoji'), 8) || '📌';
-      var cColor = C.safeColor(val('fColor'), C.CAT_COLORS[0]);
+      var cColor = C.safeCatColor(val('fColor'), C.CAT_PALETTE_IDS[0]);
       if (currentId) {
         var cobj = null;
         for (var ci = 0; ci < state.cats.length; ci += 1) if (state.cats[ci].key === currentId) cobj = state.cats[ci];
@@ -5595,7 +5758,7 @@ var App = (function () {
       var pcLabel = C.clean(val('fLabel'), 14);
       if (!pcLabel) return errFocus('fLabel', '종류 이름을 적어 주세요');
       var pcEmoji = C.clean(val('fEmoji'), 8) || '📍';
-      var pcColor = C.safeColor(val('fColor'), C.PLACE_COLORS[0]);
+      var pcColor = C.safeCatColor(val('fColor'), C.CAT_PALETTE_IDS[0]);
       if (currentId) {
         var pcobj = null;
         for (var pi = 0; pi < state.placeCats.length; pi += 1) if (state.placeCats[pi].key === currentId) pcobj = state.placeCats[pi];
@@ -5617,7 +5780,7 @@ var App = (function () {
       var pLabel = C.clean(val('fLabel'), 12);
       if (!pLabel) return errFocus('fLabel', '이름을 적어 주세요');
       var pEmoji = C.clean(val('fEmoji'), 8);
-      var pColor = C.safeColor(val('fColor'), '');
+      var pColor = C.safeCatColor(val('fColor'), '');
       if (currentId) {
         var pobj = personOf(currentId);
         if (pobj) {
@@ -6083,7 +6246,13 @@ var App = (function () {
       var box = el.closest ? el.closest('.picker') : el.parentNode;
       var target = box ? box.getAttribute('data-picker') : '';
       var btns = box ? box.querySelectorAll('button') : [];
-      for (var i = 0; i < btns.length; i += 1) btns[i].className = btns[i] === el ? 'on' : '';
+      for (var i = 0; i < btns.length; i += 1) {
+        var on = btns[i] === el;
+        /* v1.1.7 · 색 그리드 칸은 'pal' 같은 클래스가 붙어 있어, className 을 통째로 바꾸지 않고 on 만 켜고 끈다 */
+        if (btns[i].classList) btns[i].classList.toggle('on', on);
+        else btns[i].className = on ? 'on' : '';
+        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
       if (target) { var hid = $(target); if (hid) hid.value = el.getAttribute('data-val') || ''; }
     },
     /* v1.1.4 · 담당 칩 다중 토글 — 누를 때마다 켜고 끈다. */
