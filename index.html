@@ -1023,9 +1023,13 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.7';
+  var APP_VERSION = '1.1.8';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
+  /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
+     ‘어느 기기가 올린 변경인지’를 구분해야 상대 기기에만 알림을 보낼 수 있다.
+     기기마다 localStorage 에 하나만 두고, 앱(WebView)과 네이티브가 같은 값을 쓴다. */
+  var DEVICE_KEY = 'jinhyun.couple.device.v1';
   var DEFAULT_GOOGLE_CLIENT_ID = '1035873579295-r59plmgjokvp48kdruqh8a7lnkckb58h.apps.googleusercontent.com';
   var GOOGLE_SCOPE = 'https://www.googleapis.com/auth/drive';
 
@@ -1871,6 +1875,187 @@ var CoupleCore = (function () {
     return order.map(function (k) { return map[k]; });
   }
 
+  /* ===================== 기기 고유 ID · 변경 요약 (v1.1.8) =====================
+     공용 계정 한 줄을 두 기기가 함께 쓰므로 payload 안에
+       devices   : 함께 쓰는 기기 목록 [{id, name, platform, lastSeenAt}]
+       lastUpdate: 마지막으로 **사용자가** 저장한 기기와 그 변경 요약
+     을 함께 남긴다. 표(SQL)는 그대로 두고 JSON 안에만 더하는 방식이라
+     v1.1.7 이하·위젯·APK 처럼 이 필드를 모르는 쪽도 그대로 읽는다. */
+  function devicePlatform() {
+    try { if (window.CoupleAndroid) return 'android'; } catch (e) {}
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    if (/Android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    return 'web';
+  }
+  function deviceAutoName() {
+    var p = devicePlatform();
+    if (p === 'android' || p === 'ios') return '폰 웹';
+    return 'PC 웹';
+  }
+  function newDeviceId() {
+    var rnd = '';
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var buf = new Uint32Array(2);
+        window.crypto.getRandomValues(buf);
+        rnd = buf[0].toString(36) + buf[1].toString(36);
+      }
+    } catch (e) { rnd = ''; }
+    if (!rnd) rnd = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+    return ('dev-' + rnd + Date.now().toString(36)).slice(0, 32);
+  }
+  function loadDevice() {
+    var saved = null;
+    try { saved = JSON.parse(window.localStorage.getItem(DEVICE_KEY) || 'null'); } catch (e) { saved = null; }
+    var id = saved && saved.id ? clean(saved.id, 40) : '';
+    if (!id) {
+      id = newDeviceId();
+      try {
+        window.localStorage.setItem(DEVICE_KEY, JSON.stringify({ id: id, name: deviceAutoName(), platform: devicePlatform() }));
+      } catch (e) {}
+    }
+    return {
+      id: id,
+      name: clean(saved && saved.name, 24) || deviceAutoName(),
+      platform: oneOf(clean(saved && saved.platform, 10), ['android', 'ios', 'web'], devicePlatform())
+    };
+  }
+  var DEVICE = loadDevice();
+
+  /** 앱(네이티브)이 자기 기기 ID 를 알려 주면 웹도 같은 값을 쓴다 — 한 기기 = 한 deviceId. */
+  function adoptDevice(id, name, platform) {
+    var nextId = clean(id, 40);
+    if (!nextId) return DEVICE;
+    var next = {
+      id: nextId,
+      name: clean(name, 24) || DEVICE.name,
+      platform: oneOf(clean(platform, 10), ['android', 'ios', 'web'], DEVICE.platform)
+    };
+    if (next.id === DEVICE.id && next.name === DEVICE.name && next.platform === DEVICE.platform) return DEVICE;
+    DEVICE = next;
+    try { window.localStorage.setItem(DEVICE_KEY, JSON.stringify(DEVICE)); } catch (e) {}
+    return DEVICE;
+  }
+  function device() { return { id: DEVICE.id, name: DEVICE.name, platform: DEVICE.platform }; }
+
+  function normalizeDevices(raw) {
+    var out = [], seen = {};
+    arr(raw).forEach(function (d) {
+      if (!d || typeof d !== 'object') return;
+      var id = clean(d.id, 40);
+      if (!id || seen[id]) return;
+      seen[id] = 1;
+      out.push({
+        id: id,
+        name: clean(d.name, 24) || '기기',
+        platform: oneOf(clean(d.platform, 10), ['android', 'ios', 'web'], 'web'),
+        lastSeenAt: str(d.lastSeenAt, '')
+      });
+    });
+    out.sort(function (a, b) { return String(b.lastSeenAt || '') > String(a.lastSeenAt || '') ? 1 : -1; });
+    return out.slice(0, 8);
+  }
+  function mergeDevices(a, b) {
+    var map = {};
+    arr(a).concat(arr(b)).forEach(function (d) {
+      if (!d || !d.id) return;
+      var id = String(d.id);
+      var cur = map[id];
+      if (!cur || String(d.lastSeenAt || '') > String(cur.lastSeenAt || '')) map[id] = d;
+    });
+    return normalizeDevices(Object.keys(map).map(function (k) { return map[k]; }));
+  }
+  function normalizeLastUpdate(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    var at = str(raw.at, '');
+    var deviceId = clean(raw.deviceId, 40);
+    if (!at && !deviceId) return null;
+    var changes = [];
+    arr(raw.changes).forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      changes.push({
+        tab: clean(c.tab, 16),
+        action: oneOf(clean(c.action, 8), ['add', 'update', 'remove'], 'update'),
+        label: clean(c.label, 40)
+      });
+    });
+    return {
+      deviceId: deviceId,
+      deviceName: clean(raw.deviceName, 24),
+      platform: oneOf(clean(raw.platform, 10), ['android', 'ios', 'web'], 'web'),
+      actor: clean(raw.actor, 16),
+      tab: clean(raw.tab, 16),
+      /* `summary` 와 `changeSummary` 는 같은 값 — 어느 이름으로 읽어도 되게 둘 다 남긴다. */
+      summary: clean(str(raw.summary, str(raw.changeSummary, '')), 80),
+      changeSummary: clean(str(raw.summary, str(raw.changeSummary, '')), 80),
+      changes: changes.slice(0, 6),
+      at: at
+    };
+  }
+  /** 두 기기의 마지막 변경 중 더 새것 — 병합해도 상대의 요약을 잃지 않는다. */
+  function pickLastUpdate(a, b, remoteNewer) {
+    if (!a) return b || null;
+    if (!b) return a || null;
+    var ta = String(a.at || ''), tb = String(b.at || '');
+    if (ta === tb) return remoteNewer ? b : a;
+    return tb > ta ? b : a;
+  }
+
+  /* 무엇이 바뀌었는지 — 저장할 때마다 직전 사본과 비교해 알림 문구를 만든다. */
+  var CHANGE_LISTS = [
+    ['events', '일정', function (e) { return e.title ? (e.title + (e.date ? ' · ' + String(e.date).slice(5) : '')) : ''; }],
+    ['todos', '할일', function (t) { return t.text || ''; }],
+    ['ddays', 'D-day', function (d) { return d.label || ''; }],
+    ['wishes', '위시', function (w) { return w.title || ''; }],
+    ['reviews', '리뷰', function (r) { return r.title || ''; }],
+    ['notes', '메모', function (n) { return n.title || ''; }],
+    ['photos', '사진', function (p) { return p.name || ''; }]
+  ];
+  /** 이 기기만의 설정(테마·나·완료 숨김)은 상대 알림에서 뺀다. */
+  function settingsForDiff(s) {
+    var out = {};
+    Object.keys(s || {}).forEach(function (k) {
+      if (k === 'theme' || k === 'hideDone' || k === 'me') return;
+      out[k] = s[k];
+    });
+    return out;
+  }
+  function diffChanges(prev, next) {
+    var out = [];
+    if (!next) return out;
+    var before = prev || {};
+    CHANGE_LISTS.forEach(function (row) {
+      var key = row[0], tab = row[1], labelOf = row[2];
+      var old = {}, now = {};
+      arr(before[key]).forEach(function (it) { if (it && it.id) old[String(it.id)] = JSON.stringify(it); });
+      arr(next[key]).forEach(function (it) { if (it && it.id) now[String(it.id)] = it; });
+      Object.keys(now).forEach(function (id) {
+        var text = JSON.stringify(now[id]);
+        if (!(id in old)) out.push({ tab: tab, action: 'add', label: clean(labelOf(now[id]), 30) });
+        else if (old[id] !== text) out.push({ tab: tab, action: 'update', label: clean(labelOf(now[id]), 30) });
+      });
+      Object.keys(old).forEach(function (id) {
+        if (!(id in now)) out.push({ tab: tab, action: 'remove', label: '' });
+      });
+    });
+    [['cats', '분류'], ['placeCats', '리뷰 종류'], ['people', '사람']].forEach(function (row) {
+      if (JSON.stringify(arg(before[row[0]])) !== JSON.stringify(arg(next[row[0]]))) out.push({ tab: row[1], action: 'update', label: '' });
+    });
+    if (JSON.stringify(before.hearts || {}) !== JSON.stringify(next.hearts || {})) out.push({ tab: '하트', action: 'update', label: '' });
+    if (JSON.stringify(settingsForDiff(before.settings)) !== JSON.stringify(settingsForDiff(next.settings))) out.push({ tab: '설정', action: 'update', label: '' });
+    return out;
+  }
+  function arg(v) { return v == null ? [] : v; }
+  function summarizeChanges(changes) {
+    if (!arr(changes).length) return '';
+    var first = changes[0];
+    var verb = first.action === 'add' ? '추가' : first.action === 'remove' ? '삭제' : '변경';
+    var text = String(first.tab || '기록') + (first.label ? " '" + first.label + "'" : '') + ' ' + verb;
+    if (changes.length > 1) text += ' 외 ' + (changes.length - 1) + '건';
+    return clean(text, 80);
+  }
+
   function normalizeData(raw) {
     var src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
     var now = nowIso();
@@ -2075,6 +2260,9 @@ var CoupleCore = (function () {
     return {
       version: VERSION,
       meta: meta,
+      /* v1.1.8 · 기기별 ID 와 마지막 변경 요약 — 모르는 쪽(v1.1.7 이하·위젯)은 그냥 무시한다. */
+      devices: normalizeDevices(src.devices),
+      lastUpdate: normalizeLastUpdate(src.lastUpdate),
       settings: settings,
       cats: cats,
       placeCats: placeCats,
@@ -2238,6 +2426,9 @@ var CoupleCore = (function () {
     out.photos = dedupePhotos(out.photos);
     /* 목록까지 합친 뒤, 사람 목록에 없는 담당을 한 번에 정리한다. */
     repairPersonRefs(out);
+    /* v1.1.8 · 기기 목록은 합집합, 마지막 변경은 더 새쪽(상대 요약을 지우지 않는다). */
+    out.devices = mergeDevices(L.devices, R.devices);
+    out.lastUpdate = pickLastUpdate(L.lastUpdate, R.lastUpdate, remoteNewer);
     out.meta.updatedAt = newer.meta.updatedAt;
     out.meta.settingsUpdatedAt = String(R.meta.settingsUpdatedAt || '') > String(L.meta.settingsUpdatedAt || '')
       ? R.meta.settingsUpdatedAt : L.meta.settingsUpdatedAt;
@@ -2437,6 +2628,11 @@ var CoupleCore = (function () {
     normalizeHearts: normalizeHearts, heartEntry: heartEntry, heartCount: heartCount, mergeHearts: mergeHearts, HEART_MAX: HEART_MAX,
     dedupePhotos: dedupePhotos,
     mergeState: mergeState, mergeTombstones: mergeTombstones, browserSameData: sameData, sameData: sameData,
+    /* v1.1.8 · 기기 ID · 변경 요약 */
+    DEVICE_KEY: DEVICE_KEY, device: device, adoptDevice: adoptDevice,
+    normalizeDevices: normalizeDevices, mergeDevices: mergeDevices,
+    normalizeLastUpdate: normalizeLastUpdate, pickLastUpdate: pickLastUpdate,
+    diffChanges: diffChanges, summarizeChanges: summarizeChanges,
     searchAll: searchAll, exportPayload: exportPayload, parseImport: parseImport
   };
 })();
@@ -3270,6 +3466,38 @@ var Sync = (function () {
     return { ok: true };
   }
 
+  /* ------------------- 상대 기기 실시간 알림 (FCM · v1.1.8) -------------------
+     저장이 끝난 뒤(비동기) Supabase Edge Function `send-fcm-push` 를 부른다.
+     함수가 Firebase(FCM)로 상대 기기 토큰에 푸시를 보내고, 발신 device_id 는 뺀다.
+     함수가 아직 배포되지 않았거나 실패해도 **저장은 절대 실패하지 않는다**(silent). */
+  var NOTIFY_PATH = '/functions/v1/send-fcm-push';
+  var NOTIFY_GAP = 15000;      /* 연속 저장으로 푸시가 쏟아지지 않게 */
+  var notifyPending = false, lastNotifyAt = 0;
+
+  function notifyPartner() {
+    if (!isLoggedIn()) return;
+    if (!notifyPending) return;
+    if (Date.now() - lastNotifyAt < NOTIFY_GAP) return;
+    var state = getState();
+    var u = state && state.lastUpdate;
+    if (!u || !u.deviceId) { notifyPending = false; return; }
+    notifyPending = false;
+    lastNotifyAt = Date.now();
+    var body = {
+      app_id: 'couple-diary',
+      device_id: String(u.deviceId),
+      device_name: String(u.deviceName || ''),
+      actor: String(u.actor || ''),
+      tab: String(u.tab || ''),
+      summary: String(u.summary || ''),
+      change_summary: String(u.summary || ''),
+      at: String(u.at || new Date().toISOString())
+    };
+    try {
+      authedFetch(NOTIFY_PATH, { method: 'POST', body: JSON.stringify(body) }).catch(function () {});
+    } catch (e) {}
+  }
+
   async function push(force) {
     if (!isLoggedIn()) return;
     if (!dirty && !force) return;
@@ -3305,6 +3533,7 @@ var Sync = (function () {
       var r = await pushOnce();
       if (r.ok) {
         setStatus('live', '동기화됨');
+        notifyPartner();
         return;
       }
       setStatus('err', r.error || '저장하지 못했어요');
@@ -3326,9 +3555,11 @@ var Sync = (function () {
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () { push(); }, ms || 900);
   }
-  function markDirty() {
+  function markDirty(opts) {
     if (!isLoggedIn()) return;
     dirty = true;
+    /* 서버에서 받은 것을 다시 올리는 경우(silent)에는 상대에게 푸시하지 않는다. */
+    if (!(opts && opts.silent)) notifyPending = true;
     schedulePush(900);
   }
 
@@ -3706,8 +3937,39 @@ var App = (function () {
     var p = find('photos', '') || null;
     return 'a';
   }
+  /** `이 기기에서 나는` 사람의 이름 — 변경 요약에 남긴다. */
+  function myRoleName() {
+    try {
+      var p = personOf((state.settings && state.settings.me) || 'a');
+      return p ? C.clean(p.label, 16) : '';
+    } catch (e) { return ''; }
+  }
 
   /* ------------------------------ 저장 ------------------------------ */
+  /* v1.1.8 · 직전에 저장한 사본 — 이번 저장에서 무엇이 바뀌었는지 비교해 변경 요약을 만든다. */
+  var lastSaved = null;
+  function copyState(s) { try { return JSON.parse(JSON.stringify(s)); } catch (e) { return null; } }
+  /** 이 기기에서 사용자가 바꾼 내용을 `devices`·`lastUpdate` 에 남긴다(상대 기기 알림의 재료). */
+  function stampDeviceChange(label) {
+    var dev = C.device();
+    var at = nowIso();
+    var changes = C.diffChanges(lastSaved, state);
+    state.devices = C.mergeDevices(state.devices, [{ id: dev.id, name: dev.name, platform: dev.platform, lastSeenAt: at }]);
+    if (!changes.length && !label) return;
+    var summary = C.clean(label, 40) || C.summarizeChanges(changes);
+    if (label && changes.length > 1) summary += ' 외 ' + (changes.length - 1) + '건';
+    state.lastUpdate = {
+      deviceId: dev.id,
+      deviceName: dev.name,
+      platform: dev.platform,
+      actor: myRoleName(),
+      tab: label ? '기록' : (changes[0].tab || ''),
+      summary: summary,
+      changeSummary: summary,
+      changes: changes.slice(0, 6),
+      at: at
+    };
+  }
   function loadState() {
     var raw = null;
     try { raw = window.localStorage.getItem(C.STORE_KEY); }
@@ -3728,8 +3990,14 @@ var App = (function () {
     /* 화면 설정(테마·나는 누구)만 바꾼 것은 ‘내용을 손댄 것’으로 치지 않는다. */
     if (!o.remote && !o.settings) userTouched = true;
     state.meta.updatedAt = nowIso();
+    /* v1.1.8 · 서버에서 받은 것을 그대로 저장하는 경우(remote)에는
+       상대 기기의 `lastUpdate` 를 내 것으로 덮지 않는다. */
+    if (!o.remote) {
+      try { stampDeviceChange(o.label); } catch (e) {}
+    }
     try { window.localStorage.setItem(C.STORE_KEY, JSON.stringify(state)); }
     catch (e) { storageOk = false; }
+    lastSaved = copyState(state);
     renderSaveState();
     if (!o.remote && typeof Sync !== 'undefined') Sync.markDirty();
   }
@@ -5020,6 +5288,70 @@ var App = (function () {
     else if (i.state === 'err') { cls += ' err'; txt = i.message || '오류'; }
     return '<span class="' + cls + '" id="syncPill"><i class="dot"></i>' + esc(txt) + '</span>';
   }
+  /* ---------------- v1.1.8 · 상대방 업데이트 알림 카드 ---------------- */
+  /** 앱(네이티브)이 알려 주는 알림 상태. 브라우저에서는 null. */
+  function notifyNative() {
+    try {
+      if (window.CoupleNotify && typeof window.CoupleNotify.state === 'function') {
+        var s = JSON.parse(String(window.CoupleNotify.state() || '{}'));
+        if (s && typeof s === 'object') return s;
+      }
+    } catch (e) {}
+    return null;
+  }
+  /** 알림 카드용 시각 — 이 기기의 시간대로 ‘방금/N분 전/오늘 시각/날짜’ */
+  function whenText(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var diff = (Date.now() - d.getTime()) / 60000;
+    if (diff >= 0 && diff < 1) return '방금';
+    if (diff >= 0 && diff < 60) return Math.round(diff) + '분 전';
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    var now = new Date();
+    var hm = p(d.getHours()) + ':' + p(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return hm;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + hm;
+  }
+  function notifyBodyHtml() {
+    var dev = C.device();
+    var native = notifyNative();
+    var u = state.lastUpdate;
+    var html = '<p class="settings-note" style="margin-bottom:8px">이 기기 · <b>' + esc(dev.name) + '</b>' +
+      (state.devices && state.devices.length > 1 ? ' · 함께 쓰는 기기 ' + state.devices.length + '대' : '') + '</p>';
+    if (u && u.at) {
+      var when = whenText(u.at);
+      html += '<div class="save-state" style="margin-bottom:8px"><span class="live on"></span><span>최근 변경 · <b>' +
+        esc(u.deviceName || '상대 기기') + '</b>에서 ' + esc(u.summary || '기록 변경') + (when ? ' · ' + esc(when) : '') + '</span></div>';
+    }
+    if (native) {
+      var on = !!native.enabled;
+      var perm = String(native.permission || '');
+      html += '<div class="save-state"><span class="live' + (on ? '' : ' off') + '"></span><span>' +
+        (on ? '알림 켜짐 · 상대가 저장하면 바로 알려 줘요' : '알림 꺼짐') + '</span></div>';
+      if (native.lastCheck) {
+        var checked = whenText(native.lastCheck);
+        if (checked) html += '<p class="settings-note">마지막 알림 ' + esc(checked) + '</p>';
+      }
+      if (on && perm === 'denied') {
+        html += '<p class="settings-note" style="color:var(--danger)">폰 설정 → 알림에서 <b>우리 둘</b> 알림을 허용해 주세요.</p>';
+      }
+      html += '<button class="' + (on ? 'ghost-btn' : 'primary-btn sm') + '" type="button" data-act="notify-toggle" data-on="' +
+        (on ? 'false' : 'true') + '" style="width:100%;margin-top:9px">' +
+        (on ? '상대방 업데이트 알림 끄기' : '상대방 업데이트 알림 켜기') + '</button>';
+      html += '<p class="settings-note">내 폰에서 저장한 변경은 알림이 오지 않아요. 상대 기기가 저장하면 둘의 서버가 Firebase 푸시로 바로 알려 줍니다.</p>';
+    } else {
+      html += '<p class="sheet-sub">상대방이 일정·할일·메모를 바꾸면 <b>Android 앱</b>의 상단 알림으로 바로 알려 줘요. ' +
+        '브라우저에서는 앱을 열어 둔 동안 화면이 몇 초 안에 맞춰집니다.</p>' +
+        '<p class="settings-note">알림을 켜고 끄는 것은 폰 앱 <b>⚙ 설정</b>에서 할 수 있어요. 내 기기에서 올린 변경은 빼고 상대 기기 변경만 알려 줍니다.</p>';
+    }
+    return html;
+  }
+  function refreshNotifyCard() {
+    var body = $('notifyBody');
+    if (body) body.innerHTML = notifyBodyHtml();
+  }
+
   function renderSettings() {
     var box = $('settingsBody');
     if (!box) return;
@@ -5157,6 +5489,8 @@ var App = (function () {
 
       syncCard +
 
+      '<div class="sheet-card" id="notifyCard"><h3>🔔 상대방 업데이트 알림</h3><div id="notifyBody">' + notifyBodyHtml() + '</div></div>' +
+
       '<div class="sheet-card"><h3>데이터</h3><p class="sheet-sub">이 기기에도 저장돼요. 가끔 JSON으로 백업해 두세요. 사진 파일은 Drive에 있고, 설명·목록만 백업됩니다.</p>' +
         '<div class="btn-row" style="margin-bottom:8px"><button class="ghost-btn" type="button" data-act="export">⬇ JSON 내보내기</button>' +
         '<button class="ghost-btn" type="button" data-act="import">⬆ 불러오기</button></div>' +
@@ -5168,7 +5502,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.7 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.8 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -6090,7 +6424,7 @@ var App = (function () {
       if (!res.ok) { toast(res.error); return; }
       state = res.data;
       ui.hideDone = state.settings.hideDone;
-      save(); applyTheme(); renderAll(); renderSettings();
+      save({ label: 'JSON 불러오기' }); applyTheme(); renderAll(); renderSettings();
       toast('불러왔어요 · D-day ' + state.ddays.length + ' · 일정 ' + state.events.length + '건');
     };
     reader.onerror = function () { toast('파일을 읽지 못했어요'); };
@@ -6101,7 +6435,7 @@ var App = (function () {
     state = C.sampleData();
     ui.hideDone = state.settings.hideDone;
     goToday();
-    save(); renderAll(); renderSettings();
+    save({ label: '예시 데이터 넣기' }); renderAll(); renderSettings();
     toast('예시 데이터로 채웠어요');
   }
   function resetAll() {
@@ -6110,7 +6444,7 @@ var App = (function () {
     state = C.emptyState();
     state.settings = keep;
     ui.hideDone = keep.hideDone;
-    save(); renderAll(); renderSettings();
+    save({ label: '전부 비우기' }); renderAll(); renderSettings();
     toast('전부 비웠어요');
   }
 
@@ -6392,7 +6726,24 @@ var App = (function () {
     'sync-now': function () { doSyncNow(); },
     'cal-sync': function () { doSyncNow(); },
     'sync-logout': function () { doSyncLogout(); },
-    'sync-signup': function () { doSyncSignup(); }
+    'sync-signup': function () { doSyncSignup(); },
+    /* v1.1.8 · 상대방 업데이트 알림 켜기/끄기 — Android 앱의 네이티브 알림과 바로 연동된다. */
+    'notify-toggle': function (el) {
+      var want = String(el.getAttribute('data-on')) === 'true';
+      var next = null;
+      try {
+        if (window.CoupleNotify && typeof window.CoupleNotify.set === 'function') {
+          next = JSON.parse(String(window.CoupleNotify.set(!!want) || '{}'));
+        }
+      } catch (e) { next = null; }
+      if (!next || next.enabled !== want) { toast('알림 설정을 바꾸지 못했어요'); return; }
+      if (want && String(next.permission || '') === 'denied') {
+        toast('폰 설정 → 알림에서 우리 둘을 허용해 주세요');
+      } else {
+        toast(want ? '상대방 업데이트 알림을 켰어요' : '상대방 업데이트 알림을 껐어요');
+      }
+      refreshNotifyCard();
+    }
   };
 
   function handle(act, el, ev) {
@@ -6447,7 +6798,7 @@ var App = (function () {
       save({ remote: true });
       renderAll();
     }
-    if (differsFromRemote) Sync.markDirty();
+    if (differsFromRemote) Sync.markDirty({ silent: true });
     refreshSyncUi();
   }
 
@@ -6617,11 +6968,22 @@ var App = (function () {
   function boot() {
     /* 팝업 안에서 열린 경우 — 앱을 그리지 않고 결과만 연 창에 넘긴다. */
     if (relayAuthToOpener()) return;
+    /* v1.1.8 · 앱(WebView) 안이면 네이티브가 가진 기기 ID 를 그대로 쓴다 — 한 기기 = 한 deviceId.
+       브리지 주입 시점과 상관없이 부팅 때 먼저 맞춘다. */
+    try {
+      if (window.CoupleAndroid && typeof window.CoupleAndroid.deviceId === 'function') {
+        var nativeId = String(window.CoupleAndroid.deviceId() || '');
+        var nativeName = String(window.CoupleAndroid.deviceName ? (window.CoupleAndroid.deviceName() || '') : '');
+        if (nativeId) C.adoptDevice(nativeId, nativeName, 'android');
+      }
+    } catch (e) {}
     state = loadState();
     if (!state) {
       state = C.sampleData();
       save({ remote: true });
     }
+    /* v1.1.8 · 지금 저장된 사본을 기준점으로 둔다(첫 저장이 전부 ‘추가’로 보이지 않게). */
+    lastSaved = copyState(state);
     ui.hideDone = state.settings.hideDone;
     var t = today();
     ui.calY = +t.slice(0, 4);
@@ -6678,6 +7040,11 @@ var App = (function () {
     setTab: setTab, renderAll: renderAll, renderCalendar: renderCalendar,
     openEventModal: openEventModal, openReviewModal: openReviewModal,
     _actions: actions, saveModal: saveModal,
+    /* v1.1.8 · 앱(네이티브) 브리지가 쓰는 연결점 — 기기 ID 공유, 알림 카드 다시 그리기 */
+    device: function () { return C.device(); },
+    adoptDeviceId: function (id, name, platform) { var d = C.adoptDevice(id, name, platform); refreshNotifyCard(); return d; },
+    refreshNotifyCard: refreshNotifyCard,
+    lastUpdate: function () { return state ? state.lastUpdate : null; },
     sync: {
       pull: function () { return Sync.pullNow(); },
       push: function () { return Sync.pushNow(); },
