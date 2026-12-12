@@ -5729,7 +5729,9 @@ var App = (function () {
     var batch = dm.uploadBatch;
     var sinceSave = 0;
     var lastSave = Date.now();
-    var saveEvery = rows.length > 200 ? 50 : 25;
+    /* v1.1.11 · 수천 장이면 저장·다시 그리기를 더 띄엄띄엄(한 번에 2.5MB JSON 을 4초마다 쓰지 않게) */
+    var saveEvery = rows.length > 1000 ? 200 : (rows.length > 200 ? 50 : 25);
+    var saveMs = rows.length > 200 ? 15000 : 4000;
     function flush() {
       /* v1.1.5 · 업로드 직후 목록 재조회분과 겹쳐도 fileId 기준으로 한 장만 남긴다. */
       state.photos = C.dedupePhotos(state.photos);
@@ -5787,7 +5789,7 @@ var App = (function () {
           row.file = null;   /* 다 올린 파일은 붙들지 않는다(수천 장 메모리) */
           if (batch) batch.done = (batch.done || 0) + 1;
           sinceSave += 1;
-          if (sinceSave >= saveEvery || Date.now() - lastSave > 4000) flush();
+          if (sinceSave >= saveEvery || Date.now() - lastSave > saveMs) flush();
           scheduleUploadRender();
         } catch (e) {
           row.state = 'error';

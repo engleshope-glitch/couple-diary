@@ -143,6 +143,8 @@ class Backend:
         self.last_upload_meta = None # POST(메타데이터) 본문
         self.put_types = []          # PUT(본문) Content-Type
         self.put_sizes = []          # PUT(본문) 바이트 수
+        self.session_seq = 0         # 업로드 세션(upload_id) 마다 메타를 따로 (동시 2개에서 섞이지 않게)
+        self.upload_meta = {}        # upload_id -> POST 메타데이터
         # v1.1.11 · 다중 페이지 목록 · 업로드 동시성·실패 시험
         self.list_mode = 'default'   # default | paged(2,500) | huge(10,200)
         self.page_requests = []      # (pageToken, pageSize)
@@ -366,7 +368,9 @@ class Backend:
             except Exception:
                 clen = 0
             self.put_sizes.append(clen or len(body))
-            meta = self.last_upload_meta or {}
+            qs = urllib.parse.parse_qs(u.query)
+            upid = (qs.get('upload_id') or [''])[0]
+            meta = self.upload_meta.get(upid) or self.last_upload_meta or {}
             self.upload_seq += 1
             fulfill(route, 200, json.dumps({'id': 'FILE%d' % self.upload_seq,
                                             'name': meta.get('name') or 'new.jpg',
@@ -390,7 +394,10 @@ class Backend:
                 self.fail_name = ''
                 fulfill(route, 500, json.dumps({'error': {'code': 500, 'message': 'mock upload failure'}}))
                 return
-            fulfill(route, 200, '', headers={'Location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=up1'})
+            self.session_seq += 1
+            upid = 'up%d' % self.session_seq
+            self.upload_meta[upid] = self.last_upload_meta or {}
+            fulfill(route, 200, '', headers={'Location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=' + upid})
             return
         # v1.1.10 · 목록: 사진 2 + 동영상 1 + GIF 1 + (건너뛸) PDF 1
         # v1.1.11 · list_mode 로 다중 페이지(2,500)·대량(10,200)을 돌려준다.
