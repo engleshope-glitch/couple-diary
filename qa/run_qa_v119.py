@@ -88,6 +88,7 @@ class Backend:
         # Drive API 상태
         self.drive_calls = []
         self.drive_401_once = False
+        self.upload_401_once = False
         self.google_token_calls = []  # 브라우저가 구글 토큰 엔드포인트를 부르면 여기에 남는다(있으면 안 됨)
         self.auth_urls = []
         self.broken_secret = False
@@ -267,6 +268,9 @@ class Backend:
 
     def drive_api(self, route, request):
         u = urllib.parse.urlparse(request.url)
+        if request.method == 'OPTIONS':
+            fulfill(route, 204)
+            return
         auth = request.headers.get('authorization') or ''
         token = auth[7:].strip() if auth.lower().startswith('bearer ') else ''
         self.drive_calls.append({'path': u.path, 'q': u.query, 'token': token, 'method': request.method})
@@ -274,8 +278,20 @@ class Backend:
             self.drive_401_once = False
             fulfill(route, 401, json.dumps({'error': {'code': 401, 'message': 'Invalid Credentials'}}))
             return
+        if u.path.startswith('/upload/drive/v3/files') and request.method == 'PUT':
+            # 업로드 세션 주소에는 Authorization 이 붙지 않는다(구글 resumable 업로드 규칙).
+            fulfill(route, 200, json.dumps({'id': 'FILE9', 'name': 'new.jpg', 'mimeType': 'image/jpeg',
+                                            'createdTime': '2026-12-12T05:00:00Z'}))
+            return
         if not token.startswith('GAT_'):
             fulfill(route, 401, json.dumps({'error': {'code': 401, 'message': 'Invalid Credentials'}}))
+            return
+        if u.path.startswith('/upload/drive/v3/files'):
+            if self.upload_401_once:
+                self.upload_401_once = False
+                fulfill(route, 401, json.dumps({'error': {'code': 401, 'message': 'Invalid Credentials'}}))
+                return
+            fulfill(route, 200, '', headers={'Location': 'https://www.googleapis.com/upload/drive/v3/files?upload_id=up1'})
             return
         if u.path.endswith('/drive/v3/files'):
             body = {'files': [
@@ -501,6 +517,21 @@ with sync_playwright() as p:
         check('401 한 번 + 재시도 한 번', 2 <= (len(backend.drive_calls) - before_d) <= 3,
               len(backend.drive_calls) - before_d)
         check('refresh 도 불렀다', len([c for c in backend.fn_calls if c['action'] == 'refresh']) > before_r)
+
+        section('v1.1.9 · 사진 업로드도 401 이면 refresh 후 다시 올린다')
+        backend.upload_401_once = True
+        before_r2 = len([c for c in backend.fn_calls if c['action'] == 'refresh'])
+        up = pg.evaluate("""async () => {
+          try {
+            const blob = new Blob([new Uint8Array([255, 216, 255, 219, 0, 0])], { type: 'image/jpeg' });
+            const file = new File([blob], 'new.jpg', { type: 'image/jpeg' });
+            const r = await Drive.uploadFile('FOLDER1', file, { name: 'new.jpg' });
+            return { ok: true, id: r.id, t: Drive.getToken().value };
+          } catch (e) { return { ok: false, error: String(e && e.message) }; }
+        }""")
+        check('업로드 성공', up.get('ok') and up.get('id') == 'FILE9', up)
+        check('업로드 중 refresh 를 불렀다', len([c for c in backend.fn_calls if c['action'] == 'refresh']) > before_r2)
+        check('새 토큰으로 올렸다', str(up.get('t', '')).startswith('GAT_'), up.get('t'))
 
         section('v1.1.9 · 설정 카드')
         no_toast(pg)
