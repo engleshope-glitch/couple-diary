@@ -1023,7 +1023,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.8';
+  var APP_VERSION = '1.1.9';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -2640,7 +2640,10 @@ var CoupleCore = (function () {
 </script>
 <script>
 /* =========================================================================
-   Drive — Google OAuth(현재 탭 리디렉션, 사용자가 누를 때만) + Drive REST
+   Drive — Google OAuth(Authorization Code Flow · v1.1.9) + Drive REST
+   · code → token 교환과 refresh_token → access_token 갱신은 Supabase Edge Function
+     `google-drive-oauth` 안에서만 한다. 이 기기에는 60분짜리 Access Token 과
+     연결 상태(이메일·만료)만 남고, Refresh Token 은 내려오지 않는다.
    ========================================================================= */
 var Drive = (function () {
   'use strict';
@@ -2662,13 +2665,17 @@ var Drive = (function () {
     } catch (e) { return null; }
   }
   function saveToken(t) {
+    var prev = token ? String(token.value || '') : '';
     token = t;
     try {
       if (t) window.sessionStorage.setItem(TOKEN_KEY, JSON.stringify(t));
       else window.sessionStorage.removeItem(TOKEN_KEY);
     } catch (e) {}
-    /* 토큰이 바뀌면(새 연결·만료·해제) 예전 토큰으로 받은 사진 주소는 버린다. */
-    if (typeof clearImageCache === 'function') clearImageCache();
+    /* 토큰이 **실제로 바뀌었을 때만**(새 연결·해제) 예전 토큰으로 받은 사진 주소를 버린다.
+       서버가 주는 새 Access Token 은 같은 권한이라 썸네일을 다시 받을 이유가 없다. */
+    if (!t || String(t.value || '') !== prev) {
+      if (typeof clearImageCache === 'function') clearImageCache();
+    }
   }
   function setToken(t, expiresIn, scope) {
     /* v1.0.1 · 해시 복귀에서는 setToken(access_token, expires_in) 형태도 받는다. */
@@ -2691,15 +2698,232 @@ var Drive = (function () {
     var t = getToken();
     return t ? t.exp : 0;
   }
-  function valid() {
+  function hasFreshToken() {
     var t = getToken();
     return !!(t && t.value && t.exp > Date.now() + 20000);
   }
+  /* v1.1.9 · 이 기기 토큰이 만료돼도 서버(Edge Function)가 새로 받아 줄 수 있으면 쓸 수 있는 상태다.
+     화면 곳곳의 `Drive.valid()` 게이트가 그대로 ‘연결됨’을 뜻하도록 여기서 함께 본다. */
+  function valid() {
+    return hasFreshToken() || serverConnected();
+  }
+
+  /* ─────────────────── v1.1.9 · 서버(Edge Function) 연결 ───────────────────
+     두 기기가 같은 계정(같은 이메일)으로 로그인해 있으므로, 한 기기에서 연결하면
+     Refresh Token 은 계정 한 줄(google_drive_tokens)에 남고 다른 기기도 같은 줄로
+     Access Token 을 받는다. 이 기기에는 Access Token 과 연결 상태만 보관한다.
+     ──────────────────────────────────────────────────────────────────────── */
+  var SERVER = {
+    base: 'https://ltksbnrgvqwjfqdrcmjf.supabase.co',
+    fn: 'google-drive-oauth',
+    key: 'sb_publishable_CvFOMw5IfEZlugx9m92rAA__AdEF3WC'
+  };
+  var CONN_KEY = 'couple.google.server.v1';
+  var CONNECT_KEY = 'couple.google.connect.v1';
+  var CONNECT_TTL = 30 * 60 * 1000;
+  var authProvider = null;
+  var conn = loadConn();
+  var refreshing = null;
+
+  function loadConn() {
+    try {
+      var raw = window.localStorage.getItem(CONN_KEY);
+      var c = raw ? JSON.parse(raw) : null;
+      return c && typeof c === 'object' ? c : null;
+    } catch (e) { return null; }
+  }
+  function saveConn(c) {
+    conn = c || null;
+    try {
+      if (c) window.localStorage.setItem(CONN_KEY, JSON.stringify(c));
+      else window.localStorage.removeItem(CONN_KEY);
+    } catch (e) {}
+  }
+  function setAuthProvider(fn) { authProvider = fn; }
+  async function authToken() {
+    if (!authProvider) return '';
+    try { var t = await authProvider(); return String(t || ''); } catch (e) { return ''; }
+  }
+  function serverConnected() { return !!(conn && conn.connected); }
+
+  /* Edge Function 호출 한 곳. 실패는 code(문자열)를 달아 던진다. */
+  async function serverCall(body) {
+    var jwt = await authToken();
+    if (!jwt) {
+      var noAuth = new Error('둘의 동기화(이메일 로그인)를 먼저 해 주세요.');
+      noAuth.code = 'unauthorized';
+      throw noAuth;
+    }
+    var res;
+    try {
+      res = await fetch(SERVER.base + '/functions/v1/' + SERVER.fn, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SERVER.key,
+          'Authorization': 'Bearer ' + jwt
+        },
+        body: JSON.stringify(body || {})
+      });
+    } catch (e) {
+      var off = new Error('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.');
+      off.code = 'offline';
+      throw off;
+    }
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || data.ok === false) {
+      var err = new Error((data && (data.message || data.error)) || ('Google Drive 서버 오류 (' + res.status + ')'));
+      err.status = res.status;
+      err.code = (data && data.error) || (res.status === 404 ? 'not_configured' : 'server_error');
+      throw err;
+    }
+    return data;
+  }
+
+  function adoptServerToken(out) {
+    if (!out || !out.access_token) return null;
+    var secs = parseInt(out.expires_in, 10);
+    if (!(secs > 0)) secs = 3600;
+    var exp = Number(out.expires_at) || (Date.now() + secs * 1000);
+    saveToken({ value: String(out.access_token), exp: exp, scope: String(out.scope || '') });
+    saveConn({
+      connected: true,
+      email: String(out.email || (conn && conn.email) || ''),
+      expiresAt: exp,
+      scope: String(out.scope || ''),
+      auto: out.auto_refresh !== false,
+      needsReconnect: false,
+      at: Date.now()
+    });
+    pushNativeToken();
+    return conn;
+  }
+
+  /* 앱(Android)이 썸네일·사진 저장에 쓰는 토큰 사본도 함께 넘긴다. */
+  function pushNativeToken() {
+    try {
+      if (window.CoupleAndroid && typeof window.CoupleAndroid.saveDriveToken === 'function') {
+        var t = getToken();
+        window.CoupleAndroid.saveDriveToken(JSON.stringify({
+          ok: !!(t && t.value), value: t ? t.value : '', exp: t ? t.exp : 0, scope: t ? t.scope : ''
+        }));
+      }
+    } catch (e) {}
+  }
+
+  /* 저장된 Refresh Token 으로 Access Token 을 새로 받는다 — 서버가 유일한 통로다. */
+  function refresh(force) {
+    if (refreshing) return refreshing;
+    refreshing = (async function () {
+      try {
+        var out = await serverCall({ action: 'refresh', force: !!force });
+        adoptServerToken(out);
+        return out;
+      } catch (e) {
+        if (e && e.code === 'needs_reconnect') {
+          saveToken(null);
+          saveConn({ connected: false, needsReconnect: true, email: (conn && conn.email) || '', at: Date.now() });
+        }
+        throw e;
+      } finally {
+        refreshing = null;
+      }
+    })();
+    return refreshing;
+  }
+
+  /* 연결 해제 — 구글 쪽 토큰을 폐기하고 서버 저장 줄과 이 기기 토큰을 지운다.
+     서버 설정 전·로그아웃 상태라도 이 기기 것은 반드시 지운다. */
+  async function disconnect() {
+    var remote = false;
+    try { await serverCall({ action: 'disconnect' }); remote = true; } catch (e) { remote = false; }
+    saveToken(null);
+    clearConnect();
+    saveConn({ connected: false, email: '', at: Date.now() });
+    pushNativeToken();
+    return { ok: true, remote: remote };
+  }
+
+  async function loadServerStatus() {
+    try {
+      var out = await serverCall({ action: 'status' });
+      saveConn({
+        connected: !!out.connected,
+        email: String(out.email || ''),
+        expiresAt: Number(out.expires_at) || 0,
+        scope: String(out.scope || ''),
+        auto: out.auto_refresh !== false,
+        needsReconnect: !!out.needs_reconnect,
+        at: Date.now()
+      });
+    } catch (e) {
+      var code = (e && e.code) || '';
+      if (!conn) saveConn({ connected: false, unknown: true, at: Date.now() });
+      if (code === 'not_configured') saveConn({ connected: false, notConfigured: true, at: Date.now() });
+    }
+    return conn;
+  }
+
+  /* 로그인 상태가 바뀌거나 사진 탭을 열 때 — 서버 연결 상태를 읽고, 토큰이 없으면 조용히 새로 받는다. */
+  async function syncAuth() {
+    await loadServerStatus();
+    if (serverConnected() && !hasFreshToken()) {
+      try { await refresh(false); } catch (e) {}
+    }
+    return status();
+  }
+
+  /* Access Token 이 없거나 만료 임박이면 서버에서 새로 받는다. */
+  async function ensureToken(force) {
+    var t = getToken();
+    if (!force && t && t.value && t.exp > Date.now() + 25000) return t.value;
+    if (!conn) await loadServerStatus();
+    if (!serverConnected()) {
+      if (t && t.value && t.exp > Date.now() + 5000) return t.value;
+      var e1 = new Error('Google 연결이 필요해요.');
+      e1.code = 'not_connected';
+      throw e1;
+    }
+    var out = await refresh(true);
+    if (!out || !out.access_token) throw new Error('Google 연결을 갱신하지 못했어요.');
+    return out.access_token;
+  }
+
+  /* Drive REST 호출 — 401 이면 서버에서 토큰을 새로 받아 한 번 더 시도한다. */
+  async function apiFetch(url, init) {
+    var value = await ensureToken(false);
+    var i = init || {};
+    var h = { 'Authorization': 'Bearer ' + value };
+    if (i.headers) Object.keys(i.headers).forEach(function (k) { h[k] = i.headers[k]; });
+    var res = await fetch(url, { method: i.method || 'GET', headers: h, body: i.body });
+    if (res.status === 401) {
+      var out = null;
+      try { out = await refresh(true); } catch (e) {}
+      if (out && out.access_token) {
+        h['Authorization'] = 'Bearer ' + out.access_token;
+        res = await fetch(url, { method: i.method || 'GET', headers: h, body: i.body });
+      }
+    }
+    return res;
+  }
+
   function status() {
     var t = getToken();
-    if (!t || !t.value) return { connected: false, expired: false, minutes: 0 };
-    var left = Math.round((t.exp - Date.now()) / 60000);
-    return { connected: left > 0, expired: left <= 0, minutes: Math.max(0, left) };
+    var live = !!(t && t.value && t.exp > Date.now());
+    var left = live ? Math.round((t.exp - Date.now()) / 60000) : 0;
+    var sr = serverConnected();
+    return {
+      connected: live || sr,
+      expired: !!((t && t.exp <= Date.now()) || (conn && conn.needsReconnect)),
+      minutes: Math.max(0, left),
+      email: String((conn && conn.email) || ''),
+      auto: !!(sr && conn.auto !== false),
+      server: sr,
+      needsReconnect: !!(conn && conn.needsReconnect),
+      notConfigured: !!(conn && conn.notConfigured),
+      unknown: !!(conn && conn.unknown)
+    };
   }
 
   function redirectUri() {
@@ -2736,99 +2960,133 @@ var Drive = (function () {
     window.location.assign(auth);
   }
 
-  /* Google OAuth (implicit) — 자동 실행하지 않는다. 사용자가 버튼을 눌렀을 때만.
-     v1.1.5부터 기본은 PC·모바일 모두 현재 탭 리디렉션이다. */
+  /* ── 승인 왕복에 쓰는 작은 도우미 ── */
+  function randomString(len) {
+    var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    var out = '';
+    var buf = new Uint8Array(len);
+    try {
+      if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+      else for (var i = 0; i < len; i++) buf[i] = Math.floor(Math.random() * 256);
+    } catch (e) {
+      for (var j = 0; j < len; j++) buf[j] = Math.floor(Math.random() * 256);
+    }
+    for (var k = 0; k < len; k++) out += alphabet.charAt(buf[k] % 64);
+    return out;
+  }
+  function base64Url(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return window.btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  /* PKCE(코드 가로채기 방지). crypto.subtle 이 없는 아주 오래된 브라우저면 빈 문자열 → PKCE 없이 진행. */
+  async function pkceChallenge(verifier) {
+    try {
+      if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) return '';
+      var hash = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      return base64Url(new Uint8Array(hash));
+    } catch (e) { return ''; }
+  }
+  function parseQuery(raw) {
+    var s = String(raw || '');
+    if (s.charAt(0) === '#') s = s.slice(1);
+    var qi = s.indexOf('?');
+    if (qi >= 0) s = s.slice(qi + 1);
+    var hi = s.indexOf('#');
+    if (hi >= 0) s = s.slice(0, hi);
+    var out = {};
+    s.split('&').forEach(function (pair) {
+      if (!pair) return;
+      var i = pair.indexOf('=');
+      if (i < 0) return;
+      var k = pair.slice(0, i), v = pair.slice(i + 1);
+      try { k = decodeURIComponent(k); } catch (e) {}
+      try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {}
+      out[k] = v;
+    });
+    return out;
+  }
+  function peekConnect() {
+    try {
+      var raw = window.sessionStorage.getItem(CONNECT_KEY);
+      var f = raw ? JSON.parse(raw) : null;
+      if (!f || typeof f !== 'object') return null;
+      if (f.at && Date.now() - (+f.at) > CONNECT_TTL) { clearConnect(); return null; }
+      return f;
+    } catch (e) { return null; }
+  }
+  function takeConnect() { var f = peekConnect(); clearConnect(); return f; }
+  function clearConnect() { try { window.sessionStorage.removeItem(CONNECT_KEY); } catch (e) {} }
+
+  /* v1.1.9 · Google OAuth = Authorization Code Flow(access_type=offline, prompt=consent).
+     사용자가 'Google 연결'을 눌렀을 때만 실행한다(앱을 열 때 자동으로 뜨지 않는다).
+
+     돌아오는 길
+      · 웹/브라우저 : 이 탭이 승인 화면으로 갔다가 ?code=…&state=… 로 돌아온다(부팅 때 parseGoogleReturn 처리)
+      · Android 앱  : 브리지가 넘긴 openAuth(url) 로 기본 브라우저를 열고, 앱의 로컬 서버가 받은
+                      결과 문자열(‘?code=…&state=…’)을 돌려준다.
+     두 경우 모두 code 는 Edge Function 으로만 넘어가고, 이 기기에는 Access Token 만 남는다. */
   function connect(clientId, opts) {
     var o = opts || {};
     return new Promise(function (resolve, reject) {
       var cid = String(clientId || '').trim();
       if (!cid) { reject(new Error('Google 클라이언트 ID가 필요해요.')); return; }
       if (!/^https?:$/.test(window.location.protocol)) {
-        reject(new Error('Google 로그인은 http(s) 주소에서만 됩니다. GitHub Pages 주소로 열어 주세요.'));
+        reject(new Error('Google 로그인은 http(s) 주소에서만 됩니다. GitHub Pages 주소나 앱에서 열어 주세요.'));
         return;
       }
-      var auth = 'https://accounts.google.com/o/oauth2/v2/auth?' +
-        'client_id=' + encodeURIComponent(cid) +
-        '&redirect_uri=' + encodeURIComponent(redirectUri()) +
-        '&response_type=token' +
-        '&scope=' + encodeURIComponent(o.scope || 'https://www.googleapis.com/auth/drive') +
-        '&include_granted_scopes=true' +
-        '&prompt=' + encodeURIComponent(o.prompt || 'select_account') +
-        '&state=' + encodeURIComponent('couple-' + Date.now().toString(36));
-      /* 앱을 열 때 자동으로 실행되지 않는다. 'Google 연결' 버튼을 눌렀을 때만 여기로 온다.
-         v1.1.5 · PC·모바일 구분 없이 **현재 탭 리디렉션**으로 통일한다.
-         (v1.1.4까지는 PC에서 팝업을 썼는데, 인증 후 팝업 창 안에서 앱이 열리고 닫히지 않았다.
-          팝업은 호출하는 쪽이 mode:'popup' 을 명시했을 때만 쓴다 — 앱 화면은 쓰지 않는다.)
- 돌아오면 boot()의 parseGoogleReturn()이 해시를 읽어 토큰을 저장한다. */
-      var usePopup = o.mode === 'popup';
-      if (!usePopup) {
-        try { startRedirect(auth); }
-        catch (e) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
-        return;
-      }
-      var w = null;
-      try { w = window.open(auth, 'coupleGoogleAuth', 'width=500,height=660,menubar=no,toolbar=no'); }
-      catch (e) { w = null; }
-      if (!w) {
-        /* 팝업을 열지 못했을 때도 같은 탭 리디렉션으로 이어 간다. */
-        try { startRedirect(auth); }
-        catch (e) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
-        return;
-      }
-      var started = Date.now();
-      /* v1.1.5 · 팝업 안에서 앱이 열려 opener 로 보내는 결과도 받아 바로 연결을 끝낸다. */
-      function onPopupMessage(ev) {
+      var redirect = String(o.redirectUri || redirectUri());
+      var verifier = randomString(64);
+      var state = 'couple-' + Date.now().toString(36) + '-' + randomString(6);
+      pkceChallenge(verifier).then(function (challenge) {
+        var auth = 'https://accounts.google.com/o/oauth2/v2/auth?' +
+          'client_id=' + encodeURIComponent(cid) +
+          '&redirect_uri=' + encodeURIComponent(redirect) +
+          '&response_type=code' +
+          '&scope=' + encodeURIComponent(o.scope || 'https://www.googleapis.com/auth/drive') +
+          '&access_type=offline' +
+          '&include_granted_scopes=true' +
+          '&prompt=' + encodeURIComponent(o.prompt || 'consent') +
+          (challenge ? '&code_challenge=' + encodeURIComponent(challenge) + '&code_challenge_method=S256' : '') +
+          '&state=' + encodeURIComponent(state);
         try {
-          if (!ev || ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'couple-google-auth') return;
-          var r = adoptHash(ev.data.hash);
-          if (!r) return;
-          window.removeEventListener('message', onPopupMessage);
-          clearInterval(timer);
-          try { w.close(); } catch (e) {}
-          if (r.ok) resolve({ connected: true, exp: r.exp });
-          else reject(new Error(r.error || 'Google 연결을 하지 못했어요.'));
+          window.sessionStorage.setItem(CONNECT_KEY, JSON.stringify({
+            verifier: verifier, state: state, redirect: redirect, tab: 'photos', at: Date.now()
+          }));
         } catch (e) {}
-      }
-      window.addEventListener('message', onPopupMessage);
-      var timer = setInterval(function () {
-        if (Date.now() - started > 180000) { clearInterval(timer); window.removeEventListener('message', onPopupMessage); try { w.close(); } catch (e) {} reject(new Error('Google 로그인 시간이 지났어요. 다시 시도해 주세요.')); return; }
-        var href = '';
-        try {
-          if (w.closed) {
-            clearInterval(timer);
-            window.removeEventListener('message', onPopupMessage);
-            /* 창이 먼저 닫혔어도 토큰이 들어와 있으면 성공으로 본다. */
-            if (valid()) resolve({ connected: true, exp: expiry() });
-            else reject(new Error('Google 로그인 창이 닫혔어요.'));
-            return;
-          }
-          href = String(w.location.href || '');
-        } catch (e) { return; }
-        if (href.indexOf('accounts.google.com') >= 0) return;
-        var hash = href.indexOf('#') >= 0 ? href.slice(href.indexOf('#') + 1) : '';
-        if (!hash) return;
-        var q = {};
-        hash.split('&').forEach(function (pair) {
-          var i = pair.indexOf('=');
-          if (i < 0) return;
-          q[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '));
-        });
-        if (q.access_token) {
-          clearInterval(timer);
-          window.removeEventListener('message', onPopupMessage);
-          var exp = Date.now() + (parseInt(q.expires_in, 10) || 3600) * 1000;
-          setToken({ value: q.access_token, exp: exp, scope: q.scope || '' });
-          try { w.close(); } catch (e) {}
-          resolve({ connected: true, exp: exp });
-        } else if (q.error) {
-          clearInterval(timer);
-          window.removeEventListener('message', onPopupMessage);
-          try { w.close(); } catch (e) {}
-          reject(new Error(q.error === 'access_denied' ? 'Google 연결을 취소했어요.' : ('Google 오류: ' + q.error)));
+        if (typeof o.openAuth === 'function') {
+          Promise.resolve(o.openAuth(auth, { redirectUri: redirect, state: state, codeVerifier: verifier }))
+            .then(function (raw) { return finishFromQuery(raw); })
+            .then(function () { resolve({ connected: true, exp: expiry(), email: (conn && conn.email) || '' }); })
+            .catch(function (e2) { reject(e2 || new Error('Google 연결을 하지 못했어요.')); });
+          return;
         }
-      }, 350);
-      if (o.watchWindow && typeof o.watchWindow === 'function') o.watchWindow(w);
+        try { startRedirect(auth); }
+        catch (e2) { reject(new Error('Google 로그인 화면으로 이동하지 못했어요.')); }
+      }).catch(reject);
     });
+  }
+
+  /* 승인 결과(‘?code=…&state=…’ 또는 전체 주소)를 Edge Function 교환까지 끝낸다. */
+  async function finishFromQuery(raw, fallback) {
+    var f = fallback || {};
+    var q = parseQuery(raw);
+    var pending = takeConnect() || {};
+    if (q.error) {
+      throw new Error(q.error === 'access_denied' ? 'Google 연결을 취소했어요.' : ('Google 오류: ' + q.error));
+    }
+    var code = String(q.code || '');
+    if (!code) throw new Error('Google 승인 코드를 받지 못했어요. 다시 시도해 주세요.');
+    if (pending.state && q.state && String(q.state) !== String(pending.state)) {
+      throw new Error('Google 승인 결과가 올바르지 않아요. 다시 시도해 주세요.');
+    }
+    var redirect = String(f.redirectUri || pending.redirect || redirectUri());
+    var verifier = String(f.codeVerifier || pending.verifier || '');
+    var out = await serverCall({
+      action: 'exchange', code: code, redirect_uri: redirect, code_verifier: verifier
+    });
+    adoptServerToken(out);
+    return { ok: true, email: (conn && conn.email) || '' };
   }
 
   /*
@@ -2916,7 +3174,7 @@ var Drive = (function () {
       '&orderBy=' + encodeURIComponent('createdTime desc') +
       '&supportsAllDrives=true&includeItemsFromAllDrives=true';
     if (o.pageToken) url += '&pageToken=' + encodeURIComponent(o.pageToken);
-    var res = await fetch(url, { headers: headers() });
+    var res = await apiFetch(url);
     var body = await res.json().catch(function () { return null; });
     if (!res.ok) throw apiError(res, body);
     rememberThumbs((body && body.files) || []);
@@ -2925,33 +3183,30 @@ var Drive = (function () {
 
   /* 내 Drive의 폴더 목록 (폴더 고르기) */
   async function listFolders() {
-    if (!valid()) throw new Error('Google 연결이 필요해요.');
     var q = "mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     var url = DRIVE + '/files?q=' + encodeURIComponent(q) +
       '&fields=' + encodeURIComponent('files(id,name)') +
       '&pageSize=50&orderBy=name&supportsAllDrives=true&includeItemsFromAllDrives=true';
-    var res = await fetch(url, { headers: headers() });
+    var res = await apiFetch(url);
     var body = await res.json().catch(function () { return null; });
     if (!res.ok) throw apiError(res, body);
     return (body && body.files) || [];
   }
 
   async function getFile(fileId) {
-    if (!valid()) throw new Error('Google 연결이 필요해요.');
     var url = DRIVE + '/files/' + encodeURIComponent(fileId) +
       '?fields=' + encodeURIComponent('id,name,mimeType,size,createdTime,description,imageMediaMetadata(width,height)') +
       '&supportsAllDrives=true';
-    var res = await fetch(url, { headers: headers() });
+    var res = await apiFetch(url);
     var body = await res.json().catch(function () { return null; });
     if (!res.ok) throw apiError(res, body);
     return body;
   }
 
   async function createFolder(name) {
-    if (!valid()) throw new Error('Google 연결이 필요해요.');
-    var res = await fetch(DRIVE + '/files?fields=id,name,webViewLink&supportsAllDrives=true', {
+    var res = await apiFetch(DRIVE + '/files?fields=id,name,webViewLink&supportsAllDrives=true', {
       method: 'POST',
-      headers: headers({ 'Content-Type': 'application/json; charset=UTF-8' }),
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
       body: JSON.stringify({ name: name || '우리 둘 사진', mimeType: 'application/vnd.google-apps.folder' })
     });
     var body = await res.json().catch(function () { return null; });
@@ -2979,11 +3234,16 @@ var Drive = (function () {
     });
   }
 
-  /* 파일 하나 업로드 (resumable → 진행률) */
+  /* 파일 하나 업로드 (resumable → 진행률). 401 이면 서버에서 토큰을 새로 받아 한 번 더 시도한다. */
   function uploadFile(folderId, file, opts) {
     var o = opts || {};
+    return ensureToken(false).then(function (value) {
+      return startUpload(folderId, file, o, value, false);
+    });
+  }
+
+  function startUpload(folderId, file, o, tokenValue, retried) {
     return new Promise(function (resolve, reject) {
-      if (!valid()) { reject(new Error('Google 연결이 필요해요.')); return; }
       var meta = {
         name: o.name || file.name || ('사진-' + Date.now() + '.jpg'),
         parents: [folderId],
@@ -2993,7 +3253,7 @@ var Drive = (function () {
       var xhr = new XMLHttpRequest();
       xhr.open('POST', UPLOAD + '/files?uploadType=resumable&supportsAllDrives=true&fields=' +
         encodeURIComponent('id,name,mimeType,size,createdTime,imageMediaMetadata(width,height),thumbnailLink'), true);
-      xhr.setRequestHeader('Authorization', 'Bearer ' + (getToken() || {}).value);
+      xhr.setRequestHeader('Authorization', 'Bearer ' + tokenValue);
       xhr.setRequestHeader('Content-Type', 'application/json; charset=UTF-8');
       xhr.setRequestHeader('X-Upload-Content-Type', meta.mimeType);
       xhr.setRequestHeader('X-Upload-Content-Length', String(file.size || 0));
@@ -3003,10 +3263,15 @@ var Drive = (function () {
           try { loc = xhr.getResponseHeader('Location') || ''; } catch (e) {}
           if (!loc) { reject(new Error('업로드 주소를 받지 못했어요.')); return; }
           putSession(loc, file, o.onProgress).then(function (r) { rememberThumbs([r]); resolve(r); }, reject);
+        } else if (xhr.status === 401 && !retried) {
+          /* 만료된 Access Token — 서버에서 새로 받아 같은 파일을 한 번 더 올린다. */
+          refresh(true).then(function (out) {
+            if (!out || !out.access_token) throw new Error('Google 연결을 갱신하지 못했어요.');
+            return startUpload(folderId, file, o, out.access_token, true);
+          }).then(resolve, reject);
         } else {
           var body = null;
           try { body = JSON.parse(xhr.responseText); } catch (e) {}
-          if (xhr.status === 401) clearToken();
           reject(apiError({ status: xhr.status }, body));
         }
       };
@@ -3016,10 +3281,9 @@ var Drive = (function () {
   }
 
   async function trashFile(fileId) {
-    if (!valid()) throw new Error('Google 연결이 필요해요.');
-    var res = await fetch(DRIVE + '/files/' + encodeURIComponent(fileId) + '?supportsAllDrives=true', {
+    var res = await apiFetch(DRIVE + '/files/' + encodeURIComponent(fileId) + '?supportsAllDrives=true', {
       method: 'PATCH',
-      headers: headers({ 'Content-Type': 'application/json; charset=UTF-8' }),
+      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
       body: JSON.stringify({ trashed: true })
     });
     if (!res.ok) {
@@ -3030,8 +3294,7 @@ var Drive = (function () {
   }
 
   async function download(fileId, name) {
-    if (!valid()) throw new Error('Google 연결이 필요해요.');
-    var res = await fetch(DRIVE + '/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true', { headers: headers() });
+    var res = await apiFetch(DRIVE + '/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true');
     if (!res.ok) throw new Error('다운로드할 수 없어요 (' + res.status + ')');
     var blob = await res.blob();
     var url = URL.createObjectURL(blob);
@@ -3112,25 +3375,23 @@ var Drive = (function () {
     try {
       var url = DRIVE + '/files/' + encodeURIComponent(fileId) +
         '?fields=' + encodeURIComponent('id,thumbnailLink') + '&supportsAllDrives=true';
-      var res = await fetch(url, { headers: headers() });
+      var res = await apiFetch(url);
       var body = await res.json().catch(function () { return null; });
       if (res.ok && body && body.thumbnailLink) {
         thumbLinks[body.id || fileId] = { link: String(body.thumbnailLink), at: Date.now() };
         return thumbLinks[body.id || fileId].link;
       }
-      if (res.status === 401) clearToken();
     } catch (e) {}
     return '';
   }
   async function fetchBlobUrl(url, auth) {
-    var res = await fetch(url, auth ? { headers: headers() } : { credentials: 'omit' });
+    var res = auth ? await apiFetch(url) : await fetch(url, { credentials: 'omit' });
     if (!res.ok) {
       var msg = (res.status === 401 || res.status === 403)
         ? 'Google 연결이 만료됐어요. ‘Google 다시 연결’을 눌러 주세요.'
         : ('사진을 불러오지 못했어요 (' + res.status + ')');
       var err = new Error(msg);
       err.status = res.status;
-      if (res.status === 401) clearToken();
       throw err;
     }
     var blob = await res.blob();
@@ -3166,8 +3427,7 @@ var Drive = (function () {
     var o = opts || {};
     var fid = String(fileId || '').replace(/[^A-Za-z0-9_-]/g, '');
     if (!fid) throw new Error('사진 주소가 없어요');
-    if (!valid()) throw new Error('Google 연결이 필요해요. ‘Google 다시 연결’을 눌러 주세요.');
-    var px = Math.max(64, Math.min(2048, Math.round(size || 400)));
+    if (!valid()) throw new Error('Google 연결이 필요해요. ‘Google 다시 연결’을 눌러 주세요.');    var px = Math.max(64, Math.min(2048, Math.round(size || 400)));
     var key = fid + '|' + (o.original ? 'orig' : px);
     var hit = cacheGet(key);
     if (hit) return hit;
@@ -3201,6 +3461,10 @@ var Drive = (function () {
     clearToken: clearToken, expiry: expiry, redirectUri: redirectUri,
     adoptHash: adoptHash, hasPending: hasPending, clearPending: clearPending, takeReturn: takeReturn,
     isMobileClient: isMobileClient, startRedirect: startRedirect,
+    /* v1.1.9 · 서버(Edge Function) 자동갱신 */
+    setAuthProvider: setAuthProvider, syncAuth: syncAuth, ensureToken: ensureToken, refresh: refresh,
+    completeReturn: finishFromQuery, peekConnect: peekConnect, disconnect: disconnect,
+    serverConnected: serverConnected, connInfo: function () { return conn ? JSON.parse(JSON.stringify(conn)) : null; },
     listFiles: listFiles, listFolders: listFolders, getFile: getFile, createFolder: createFolder, uploadFile: uploadFile,
     trashFile: trashFile, download: download, thumbUrl: thumbUrl, viewUrl: viewUrl, folderUrl: folderUrl,
     imageUrl: imageUrl, clearImageCache: clearImageCache, rememberThumbs: rememberThumbs, sizedLink: sizedLink
@@ -3820,6 +4084,8 @@ var Sync = (function () {
     signIn: signIn, signUp: signUp, signOut: signOut,
     pull: pull, pullNow: pullNow, push: push, pushNow: pushNow, syncNow: syncNow, markDirty: markDirty,
     onRemote: onRemote, onStatus: onStatus, setStateProvider: setStateProvider,
+    /* v1.1.9 · Edge Function(google-drive-oauth) 호출에 쓰는 로그인 JWT — 만료 임박이면 조용히 갱신한다. */
+    token: function () { return ensureToken(); }, userId: function () { return session ? String(session.user_id || '') : ''; },
     info: apiInfo, fmtSyncAt: fmtSyncAt
   };
 })();
@@ -4697,7 +4963,10 @@ var App = (function () {
     var conn = $('photoConn');
     var connText = $('photoConnText');
     if (conn) conn.className = 'photo-conn' + (st.connected ? ' on' : '');
-    if (connText) connText.textContent = st.connected ? ('Google 연결됨 · ' + st.minutes + '분') : (st.expired ? '다시 연결 필요' : '연결 안 됨');
+    if (connText) {
+      connText.textContent = (st.server && st.connected) ? 'Google 연결됨 · 자동 갱신'
+        : (st.connected ? ('Google 연결됨 · ' + st.minutes + '분') : (st.needsReconnect ? '다시 연결 필요' : '연결 안 됨'));
+    }
     var cb = $('photoConnectBtn');
     if (cb) cb.textContent = st.connected ? 'Google 다시 연결' : 'Google 연결';
     var fi = $('photoFolderInfo');
@@ -4806,7 +5075,7 @@ var App = (function () {
       steps += '<li><b>공유 폴더</b> — 위 <b>📁 폴더</b>에서 Drive 폴더 URL/ID를 넣거나 새로 만들기</li>';
     }
     if (!st.connected) {
-      steps += '<li><b>Google 연결</b> — 이 기기에서 사진을 올리고 볼 계정으로 로그인</li>';
+      steps += '<li><b>Google 연결</b> — 둘의 사진을 올리고 볼 계정으로 로그인 (한 번만 · 다음부터는 서버가 자동 갱신)</li>';
     }
     steps += '<li><b>둘 다 같은 폴더</b> — 한 사람이 폴더를 상대 Gmail에 <b>편집자</b>로 공유하면 끝</li>';
     return '<div class="photo-hint" style="margin-top:12px"><b>사진을 함께 보려면 ' + (folder.id ? '2' : '3') + '가지만 해 주세요</b>' +
@@ -4918,14 +5187,27 @@ var App = (function () {
 
   function connectGoogle(next) {
     var cid = state.settings.googleClientId || C.DEFAULT_GOOGLE_CLIENT_ID;
-    Drive.connect(cid, { scope: C.GOOGLE_SCOPE }).then(function () {
-      toast('Google에 연결했어요');
+    if (!Sync.isLoggedIn()) {
+      toast('둘의 동기화(이메일 로그인)를 먼저 해 주세요 — 자동 갱신은 그 계정에 연결돼요');
+    }
+    Drive.connect(cid, { scope: C.GOOGLE_SCOPE }).then(function (r) {
+      toast('Google에 연결했어요' + (r && r.email ? ' · ' + r.email : '') + ' · 이제 자동으로 갱신돼요');
       renderPhotos();
+      if (ui.settingsOpen) renderSettings();
       if (typeof next === 'function') next();
     }).catch(function (e) {
       toast(e && e.message ? e.message : 'Google 연결을 하지 못했어요');
     });
     return false;
+  }
+
+  /* v1.1.9 · 설정·사진 탭이 함께 쓰는 연결 상태 문구 */
+  function driveConnLabel(st) {
+    if (st.server && st.connected) return 'Google 연결됨 · 자동 갱신' + (st.email ? ' · ' + st.email : '');
+    if (st.connected) return 'Google 연결됨 · 약 ' + st.minutes + '분 남음';
+    if (st.needsReconnect) return '연결 만료 · Google 다시 연결을 눌러 주세요';
+    if (st.notConfigured) return '서버 설정 필요 — Drive-자동갱신-설정.md';
+    return 'Google 연결 안 됨';
   }
 
   function openFolderModal() {
@@ -5469,7 +5751,7 @@ var App = (function () {
 
       '<div class="sheet-card"><h3>📸 사진 · Google Drive</h3>' +
         '<p class="sheet-sub">사진 파일은 Drive 공유 폴더에, 설명·올린이는 앱에 저장해요.</p>' +
-        '<div class="save-state" style="margin-bottom:9px"><span class="live' + (dst.connected ? '' : ' off') + '"></span><span>' + (dst.connected ? ('Google 연결됨 · 약 ' + dst.minutes + '분 남음') : (dst.expired ? '연결 만료 · 다시 연결해 주세요' : 'Google 연결 안 됨')) + '</span></div>' +
+        '<div class="save-state" style="margin-bottom:9px"><span class="live' + (dst.connected ? '' : ' off') + '"></span><span>' + esc(driveConnLabel(dst)) + '</span></div>' +
         '<div class="field-row"><label for="setFolder">공유 폴더 URL 또는 ID</label><input class="field" id="setFolder" maxlength="400" value="' + esc(folder.id) + '" placeholder="https://drive.google.com/drive/folders/…"></div>' +
         '<div class="btn-row" style="margin-top:8px">' +
           '<button class="ghost-btn" type="button" data-act="save-folder-settings">폴더 저장</button>' +
@@ -5484,7 +5766,7 @@ var App = (function () {
         '<details class="adv"><summary>고급 · Google OAuth 클라이언트 ID</summary>' +
           '<div class="field-row" style="margin-top:8px"><label for="setClientId">클라이언트 ID</label><input class="field" id="setClientId" maxlength="120" value="' + esc(s.googleClientId) + '"></div>' +
           '<button class="ghost-btn" type="button" data-act="save-google-client" style="width:100%;margin-top:8px;justify-content:center">클라이언트 ID 저장</button>' +
-          '<p class="settings-note">기본값은 일정수첩에서 쓰는 클라이언트입니다. Google Cloud 콘솔 → 사용자 인증 정보에서 이 사이트 주소(GitHub Pages)를 <b>승인된 리디렉션 URI</b>에 추가해야 팝업 로그인이 됩니다.</p>' +
+          '<p class="settings-note">기본값은 일정수첩에서 쓰는 클라이언트입니다. Google Cloud 콘솔 → 사용자 인증 정보의 OAuth 클라이언트에 <b>이 사이트 주소(GitHub Pages)</b>와 <b>http://127.0.0.1:8765/oauth2redirect</b>(안드로이드 앱)를 <b>승인된 리디렉션 URI</b>로 넣어야 연결됩니다.</p>' +
         '</details></div>' +
 
       syncCard +
@@ -5502,7 +5784,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.8 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive, 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.9 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진은 Google Drive(연결은 서버가 자동 갱신), 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -6650,7 +6932,17 @@ var App = (function () {
     },
     'photo-connect': function () { connectGoogle(); },
     'google-connect': function () { connectGoogle(); },
-    'google-disconnect': function () { Drive.clearToken(); renderPhotos(); if (ui.settingsOpen) renderSettings(); toast('Google 연결을 끊었어요'); },
+    'google-disconnect': function () {
+      var c = Drive.connInfo();
+      if (c && c.connected) {
+        if (c.email && !window.confirm('Google 연결(' + c.email + ')을 해제할까요?\n사진을 다시 보려면 새로 연결해야 해요.')) return;
+      }
+      Drive.disconnect().then(function () {
+        renderPhotos();
+        if (ui.settingsOpen) renderSettings();
+        toast('Google 연결을 해제했어요');
+      });
+    },
     'save-google-client': function () {
       var cid = String(val('setClientId') || '').trim();
       if (!/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(cid)) { toast('클라이언트 ID 형식이 아니에요'); return; }
@@ -6805,8 +7097,24 @@ var App = (function () {
   function setupSync() {
     Sync.setStateProvider(function () { return state; });
     Sync.onRemote(applyRemote);
-    Sync.onStatus(function (info) { refreshSyncUi(info); });
+    Sync.onStatus(function (info) {
+      refreshSyncUi(info);
+      /* v1.1.9 · 로그인이 막 끝난 순간 서버의 Google 연결 상태를 읽어 둔다. */
+      maybeSyncDriveAuth();
+    });
+    /* v1.1.9 · Google Drive Edge Function 은 앱의 로그인 JWT 로 호출한다. */
+    Drive.setAuthProvider(function () { return Sync.token(); });
     Sync.restore();
+    /* 로그인돼 있으면 서버의 연결 상태를 읽고, 토큰이 없으면 조용히 새로 받아 둔다(사진 화면 준비). */
+    maybeSyncDriveAuth(true);
+  }
+
+  var driveAuthSynced = false;
+  function maybeSyncDriveAuth(force) {
+    if (!Sync.isLoggedIn()) { driveAuthSynced = false; return; }
+    if (driveAuthSynced && !force) return;
+    driveAuthSynced = true;
+    Drive.syncAuth().then(function () { renderPhotos(); }).catch(function () {});
   }
 
   /* ------------------------------ PWA ------------------------------ */
@@ -6923,11 +7231,11 @@ var App = (function () {
   }
 
   /*
-   * 팝업 없이(또는 Android 앱의 브라우저에서) 승인을 마치고 돌아온 경우를 처리한다(v1.0.1).
-   * #access_token=… 이면 토큰을 저장하고 사진 탭으로 데려가며, #error=… 이면 이유를 알려 준다.
+   * 승인을 마치고 돌아온 경우를 처리한다.
+   * · v1.1.9(Authorization Code Flow): 주소에 `?code=…&state=…` 가 붙어 돌아온다.
+   *   코드는 Edge Function 으로만 보내 토큰으로 바꾸고, 주소창의 code 는 바로 지운다.
+   * · v1.1.8 이하(Implicit Flow)의 `#access_token=…` 로 돌아온 예전 북마크·링크도 계속 받아 준다.
    */
-  /* v1.1.5 · 팝업 창에서 이 앱이 열렸다면 앱을 부팅하지 않는다.
-     받은 OAuth 결과(해시)를 연 창(opener)에 넘기고 스스로 닫아, 팝업 안에 ‘우리 둘’이 열리는 일을 막는다. */
   function relayAuthToOpener() {
     try {
       if (!window.opener || window.opener === window) return false;
@@ -6944,10 +7252,28 @@ var App = (function () {
     } catch (e) { return false; }
   }
 
-  function parseGoogleReturn() {
-    var pending = null;
+  async function parseGoogleReturn() {
+    /* ① v1.1.9 · code 로 돌아온 경우 */
+    var search = String(location.search || '');
+    if (/[?&](code|error)=/.test(search)) {
+      var pending = null;
+      try { pending = Drive.peekConnect(); } catch (e) { pending = null; }
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      try {
+        await Drive.completeReturn(search);
+        dm.loadedAt = 0;
+        setTab((pending && pending.tab) || 'photos');
+        renderPhotos();
+        toast('Google에 연결했어요 · 이제 자동으로 갱신돼요');
+        if (state.settings.driveFolder && state.settings.driveFolder.id) loadPhotos(true);
+      } catch (e2) {
+        toast((e2 && e2.message) || 'Google 연결을 하지 못했어요');
+        renderPhotos();
+      }
+      return;
+    }
+    /* ② v1.1.8 이하 Implicit Flow 로 돌아온 결과(호환) */
     var res = null;
-    try { pending = Drive.takeReturn(); } catch (e) { pending = null; }
     try { res = Drive.adoptHash(location.hash); } catch (e) { res = null; }
     if (!res) return;
     /* 주소창에 남은 #access_token=…/#error=… 는 즉시 지운다. (뒤로가기·공유로 토큰이 새지 않게) */
@@ -6955,7 +7281,7 @@ var App = (function () {
     if (res.ok) {
       /* 돌아온 뒤 폴더 목록과 파일 목록을 새로 받는다. */
       dm.loadedAt = 0;
-      setTab((pending && pending.tab) || 'photos');
+      setTab('photos');
       renderPhotos();
       toast('Google에 연결했어요');
       if (state.settings.driveFolder && state.settings.driveFolder.id) loadPhotos(true);
