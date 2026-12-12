@@ -5114,8 +5114,10 @@ var App = (function () {
     }
   }
   /* v1.1.10 · GIF 는 썸네일이 첫 프레임(정지)이므로 작은 GIF 는 원본을 받아 움직이게 보여 준다.
+     그리드에 여러 장이 뜨는 자리라 2MB 를 넘는 GIF 는 정지 썸네일 + GIF 배지로 두고,
+     원본 애니메이션은 크게 보기(한 번에 한 장, 닫으면 해지)에서 보여 준다.
      영상은 Drive 서명 썸네일만 쓴다(원본 동영상을 <img> 로 받을 수 없다). */
-  var GIF_INLINE_LIMIT = 8 * 1024 * 1024;
+  var GIF_INLINE_LIMIT = 2 * 1024 * 1024;
   function fillPhotoThumb(cell) {
     var fid = cell.getAttribute('data-fid') || '';
     var mime = String(cell.getAttribute('data-mime') || '');
