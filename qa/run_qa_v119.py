@@ -83,6 +83,7 @@ class Backend:
         self.drive_rows = {}          # uid -> {refresh, email, expires_ms, needs}
         self.fn_calls = []            # (action, body, auth)
         self.fn_mode = 'ok'           # ok | needs_reconnect
+        self.fn_missing = False       # Edge Function 이 아직 배포되지 않은 상태
         self.exchange_code = 'CODE_OK'
         self.issued = 0
         # Drive API 상태
@@ -194,6 +195,10 @@ class Backend:
         action = str(body.get('action') or 'status')
         auth = request.headers.get('authorization') or ''
         uid = self.tokens.get(auth[7:].strip()) if auth.lower().startswith('bearer ') else None
+        if self.fn_missing:
+            self.fn_calls.append({'action': action, 'body': body, 'auth': auth, 'path': u.path})
+            fulfill(route, 404, json.dumps({'code': 'NOT_FOUND', 'message': 'Requested function was not found'}))
+            return
         self.fn_calls.append({'action': action, 'body': body, 'auth': auth, 'path': u.path})
         if not uid:
             fulfill(route, 401, json.dumps({'ok': False, 'error': 'unauthorized'}))
@@ -632,6 +637,26 @@ with sync_playwright() as p:
         pg.wait_for_timeout(900)
         legacy = pg.evaluate("() => (Drive.getToken() || {}).value || ''")
         check('옛 해시 토큰을 받아 둔다', legacy == 'OLD_TOKEN', legacy)
+
+        section('v1.1.9 · Edge Function 이 아직 없으면 (배포 전) 안내만 한다')
+        backend.fn_missing = True
+        st6 = pg.evaluate("""async () => {
+          try { localStorage.removeItem('couple.google.server.v1'); } catch (e) {}
+          Drive.clearToken();
+          await Drive.syncAuth();
+          return Drive.status();
+        }""")
+        check('notConfigured 로 표시', st6.get('notConfigured') is True, st6)
+        pg.click('#settingsBtn')
+        pg.wait_for_timeout(600)
+        body2 = pg.locator('#settingsBody').inner_text()
+        check('설정 카드가 설정 문서를 안내', '서버 설정 필요' in body2, body2[:200].replace('\n', ' '))
+        check('배포 전에도 앱은 정상 동작', pg.evaluate('() => CoupleCore.APP_VERSION') == '1.1.9')
+        try:
+            pg.click('[data-act="close-settings"]')
+        except Exception:
+            pass
+        backend.fn_missing = False
 
         section('회귀 — 기존 기능')
         check('24색 팔레트 유지', pg.evaluate('() => CoupleCore.CAT_PALETTE.length') == 24)
