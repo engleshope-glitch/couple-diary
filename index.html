@@ -542,6 +542,33 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .up-head .warn{color:var(--danger);font-weight:800}
 .up-more{font-size:10.5px;font-weight:700;color:var(--muted);padding-left:2px}
 .up-retry{margin-top:2px;align-self:flex-start;padding:7px 11px;border-radius:11px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink);font-size:11px;font-weight:800}
+/* v1.1.12 · 사진 — 월별 폴더 · 날짜별 섹션 */
+.photo-viewbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.seg-photo{flex:1 1 190px;min-width:0;max-width:330px;margin-bottom:0;padding:3px;border-radius:14px}
+.seg-photo button{height:34px;font-size:12px;border-radius:11px;gap:4px}
+.photo-back{height:34px;padding:0 11px;border-radius:11px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);font-size:11.5px;font-weight:800;white-space:nowrap}
+.photo-back[hidden]{display:none}
+.photo-back:active{background:var(--card-3)}
+.photo-path{font-size:11.5px;font-weight:800;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.photo-grid.months{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.photo-month{position:relative;display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:transparent;text-align:left;content-visibility:auto;contain-intrinsic-size:150px 120px}
+.photo-month .pm-thumb{position:relative;display:block;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--card-2);border:1px solid var(--line)}
+.photo-month .pm-thumb img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .18s}
+.photo-month.has-img .pm-thumb img{opacity:1}
+.photo-month .pm-thumb .ph-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--muted);background:linear-gradient(150deg,var(--card-2),var(--card-3))}
+.photo-month.has-img .pm-thumb .ph-fallback{display:none}
+.photo-month.no-img .pm-thumb .ph-fallback{opacity:.6}
+.photo-month:active .pm-thumb img{transform:scale(1.04)}
+.photo-month .pm-t{display:block;font-size:12.5px;font-weight:900;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.photo-month .pm-n{display:block;margin-top:-3px;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.01em}
+.photo-day{grid-column:1 / -1;display:flex;align-items:center;gap:7px;margin:15px 0 1px;padding:0 1px 6px;border-bottom:1px solid var(--line)}
+.photo-day:first-child{margin-top:1px}
+.photo-day b{font-size:12.5px;font-weight:900;color:var(--ink);letter-spacing:-.01em}
+.photo-day span{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.photo-monthdiv{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:20px 0 2px;font-size:11.5px;font-weight:900;color:var(--rose-deep)}
+.photo-monthdiv:first-child{margin-top:1px}
+.photo-monthdiv::after{content:'';flex:1;height:1px;background:var(--line)}
+@media (min-width:768px){.photo-grid.months{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* lightbox */
 .lightbox{position:fixed;inset:0;z-index:100;background:#140c12;display:flex;flex-direction:column;animation:bfade .2s ease}
@@ -564,6 +591,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .lb-nav.next{right:6px}
 .lb-foot{flex:none;padding:8px 14px calc(14px + var(--bottom-inset));color:#f4e9f0}
 .lb-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(255,255,255,.65);flex-wrap:wrap}
+.lb-meta .lb-src{opacity:.7;font-size:10.5px}
 .lb-desc{margin-top:7px;font-size:12.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:22vh;overflow-y:auto}
 .lb-acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
 .lb-acts .lb-act{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:11px;background:rgba(255,255,255,.13);color:#fff;font-size:12px;font-weight:800}
@@ -957,6 +985,14 @@ details.adv[open] summary:after{content:"▴"}
       <div class="upload-list" id="uploadList" hidden></div>
     </div>
     <div id="photoSetup"></div>
+    <div class="photo-viewbar">
+      <div class="seg seg-photo" id="photoViewSeg" role="group" aria-label="사진 보기 방식">
+        <button type="button" class="on" data-act="photo-view" data-val="month" aria-pressed="true">📁 월별 폴더</button>
+        <button type="button" data-act="photo-view" data-val="day" aria-pressed="false">🗓 전체 날짜별</button>
+      </div>
+      <button type="button" class="photo-back" id="photoBackBtn" data-act="photo-month-back" hidden>‹ 월별 폴더</button>
+      <span class="photo-path" id="photoPath"></span>
+    </div>
     <div class="photo-grid" id="photoGrid"></div>
     <div class="photo-drop" id="photoDrop" hidden>
       <div class="pd-box"><span class="pd-ic">📥</span><b>여기에 사진·영상을 놓으세요</b><span>여러 개도, 폴더째도 됩니다</span></div>
@@ -1055,7 +1091,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.11';
+  var APP_VERSION = '1.1.12';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1878,6 +1914,7 @@ var CoupleCore = (function () {
     ['name', 'mime', 'desc', 'takenAt'].forEach(function (k) {
       if (!out[k] && other[k]) out[k] = other[k];
     });
+    if (!out.dateSrc && other.dateSrc && out.takenAt && out.takenAt === other.takenAt) out.dateSrc = other.dateSrc;
     if ((other.size || 0) > (out.size || 0)) out.size = other.size;
     if (!out.w && other.w) out.w = other.w;
     if (!out.h && other.h) out.h = other.h;
@@ -2277,6 +2314,8 @@ var CoupleCore = (function () {
         desc: clean(p.desc, 300),
         by: storeWho(personKeys(p.by, whoKeys, whoKeys.indexOf('a') >= 0 ? 'a' : 'together')),
         takenAt: parseDateKey(p.takenAt) || '',
+        /* v1.1.12 · 날짜 출처 — exif(촬영) · name(파일 이름) · upload(업로드) */
+        dateSrc: oneOf(clean(p.dateSrc, 8), ['exif', 'name', 'upload'], ''),
         createdAt: st.createdAt,
         updatedAt: st.updatedAt
       });
@@ -3202,7 +3241,8 @@ var Drive = (function () {
     var o = opts || {};
     if (!valid()) throw new Error('Google 연결이 필요해요.');
     var q = "'" + folderId + "' in parents and trashed = false";
-    var fields = 'files(id,name,mimeType,size,createdTime,modifiedTime,description,imageMediaMetadata(width,height),videoMediaMetadata(durationMillis,width,height),thumbnailLink),nextPageToken';
+    /* v1.1.12 · 촬영일(EXIF time)까지 함께 — 날짜별·월별 분류의 바탕 */
+    var fields = 'files(id,name,mimeType,size,createdTime,modifiedTime,description,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height),thumbnailLink),nextPageToken';
     var url = DRIVE + '/files?q=' + encodeURIComponent(q) +
       '&fields=' + encodeURIComponent(fields) +
       '&pageSize=' + (o.pageSize || 1000) +
@@ -3230,7 +3270,7 @@ var Drive = (function () {
 
   async function getFile(fileId) {
     var url = DRIVE + '/files/' + encodeURIComponent(fileId) +
-      '?fields=' + encodeURIComponent('id,name,mimeType,size,createdTime,description,imageMediaMetadata(width,height),videoMediaMetadata(durationMillis,width,height)') +
+      '?fields=' + encodeURIComponent('id,name,mimeType,size,createdTime,modifiedTime,description,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height)') +
       '&supportsAllDrives=true';
     var res = await apiFetch(url);
     var body = await res.json().catch(function () { return null; });
@@ -3287,7 +3327,7 @@ var Drive = (function () {
       if (o.description) meta.description = o.description;
       var xhr = new XMLHttpRequest();
       xhr.open('POST', UPLOAD + '/files?uploadType=resumable&supportsAllDrives=true&fields=' +
-        encodeURIComponent('id,name,mimeType,size,createdTime,imageMediaMetadata(width,height),videoMediaMetadata(durationMillis,width,height),thumbnailLink'), true);
+        encodeURIComponent('id,name,mimeType,size,createdTime,modifiedTime,imageMediaMetadata(time,width,height),videoMediaMetadata(durationMillis,width,height),thumbnailLink'), true);
       xhr.setRequestHeader('Authorization', 'Bearer ' + tokenValue);
       xhr.setRequestHeader('Content-Type', 'application/json; charset=UTF-8');
       xhr.setRequestHeader('X-Upload-Content-Type', meta.mimeType);
@@ -4208,6 +4248,9 @@ var App = (function () {
     memoQuery: '',
     ddayIndex: 0,
     photoFilter: 'all',
+    /* v1.1.12 · 사진 보기 — 'month'(월별 폴더) | 'day'(전체 날짜별), photoMonth 는 열린 월(YYYY-MM) */
+    photoView: 'month',
+    photoMonth: '',
     search: '',
     searchType: 'all',
     lbId: '',
@@ -4225,6 +4268,11 @@ var App = (function () {
     listProgress: null,
     photoList: [],
     photoShown: 0,
+    /* v1.1.12 · 날짜별 섹션 — 마지막으로 그린 날/월, 날짜별 개수 */
+    photoLastDay: '',
+    photoLastMonth: '',
+    photoDayCounts: {},
+    photoMonthCounts: {},
     uploadBatch: null,
     uploadChain: null,
     dropBound: false
@@ -5094,17 +5142,100 @@ var App = (function () {
       if (dm.listState === 'error') msg = '⚠️ ' + esc(dm.error || '사진 목록을 불러오지 못했어요') + '<br>Google 연결과 폴더를 확인해 주세요';
       else if (!folder.id) msg = '📁 먼저 공유 폴더를 정해 주세요';
       else if (!Drive.valid()) msg = '🔗 Google을 연결하면 사진을 올리고 볼 수 있어요';
+      dm.photoDayCounts = {};
+      grid.className = 'photo-grid';
       grid.innerHTML = '<div class="photo-empty"><span class="big">🖼️</span>' + msg + '</div>';
+      renderPhotoViewBar();
       return;
     }
+    /* v1.1.12 · 날짜별·월별 분류 — 목록을 달(YYYY-MM)과 날(YYYY-MM-DD)로 센다. */
+    var groups = photoGroups(list);
+    dm.photoDayCounts = groups.dayCounts;
+    if (ui.photoMonth && !groups.months.some(function (m) { return m.key === ui.photoMonth; })) ui.photoMonth = '';
+    renderPhotoViewBar(groups);
+    if (ui.photoView === 'month' && !ui.photoMonth) { renderMonthFolders(groups); return; }
     /* v1.1.11 · 수천~수만 장도 첫 화면이 가볍도록 조금씩 그린다.
        아래로 내리면 이어서 그리고, '더 보기'로도 한 번에 더 그린다.
        필터·순서·크게 보기는 언제나 전체 목록(dm.photoList) 기준이라 그대로다. */
+    dm.photoViewList = photoMonthItems(list);
     if (thumbObserver) { try { thumbObserver.disconnect(); } catch (e) {} thumbObserver = null; }
     if (photoMoreWatcher) { try { photoMoreWatcher.disconnect(); } catch (e) {} photoMoreWatcher = null; }
     dm.photoShown = 0;
+    dm.photoLastDay = '';
+    dm.photoLastMonth = '';
+    grid.className = 'photo-grid';
     grid.innerHTML = '';
     appendPhotoCells(PHOTO_CHUNK);
+  }
+  /* v1.1.12 · 목록 → 달 묶음(최신 달 먼저)과 날짜별 개수. 목록이 이미 최신순이라
+     처음 만나는 달·날이 그 달의 대표(가장 새 사진)가 된다. */
+  function photoGroups(list) {
+    var months = [], index = {}, dayCounts = {};
+    (list || []).forEach(function (p) {
+      var day = photoDayKey(p);
+      var mk = day ? day.slice(0, 7) : '';
+      if (!index[mk]) { index[mk] = { key: mk, count: 0, rep: p }; months.push(index[mk]); }
+      index[mk].count += 1;
+      var dk = day || '';
+      dayCounts[dk] = (dayCounts[dk] || 0) + 1;
+    });
+    return { months: months, dayCounts: dayCounts };
+  }
+  function monthTitle(mk) {
+    if (!mk) return '날짜 모름';
+    return (+mk.slice(0, 4)) + '년 ' + (+mk.slice(5, 7)) + '월';
+  }
+  function photoMonthItems(list) {
+    if (ui.photoView === 'month' && ui.photoMonth) {
+      return (list || []).filter(function (p) { return (photoDayKey(p) || '').slice(0, 7) === ui.photoMonth; });
+    }
+    return list || [];
+  }
+  /* 달별 폴더 카드 — 대표(가장 새) 썸네일 + `2026년 12월 · 124장`. */
+  function renderMonthFolders(groups) {
+    var grid = $('photoGrid');
+    if (!grid) return;
+    if (thumbObserver) { try { thumbObserver.disconnect(); } catch (e) {} thumbObserver = null; }
+    if (photoMoreWatcher) { try { photoMoreWatcher.disconnect(); } catch (e) {} photoMoreWatcher = null; }
+    grid.className = 'photo-grid months';
+    grid.innerHTML = (groups.months || []).map(function (m) {
+      var p = m.rep || {};
+      var label = monthTitle(m.key);
+      return '<button class="photo-month" type="button" data-act="open-month" data-month="' + esc(m.key) + '"' +
+        ' data-fid="' + esc(p.fileId) + '" data-mime="' + esc(p.mime || 'image/jpeg') + '" data-size="' + (Number(p.size) || 0) + '"' +
+        ' aria-label="' + esc(label + ' 사진 ' + m.count + '장 열기') + '">' +
+        '<span class="pm-thumb"><span class="ph-fallback">📁</span><img alt="" loading="lazy" decoding="async"></span>' +
+        '<span class="pm-t">📁 ' + esc(label) + '</span>' +
+        '<span class="pm-n">' + Number(m.count).toLocaleString('ko-KR') + '장</span></button>';
+    }).join('');
+    dm.photoShown = (groups.months || []).length;
+    hydratePhotoThumbs();
+  }
+  /* 상단 보기 전환 · 열린 달 경로 */
+  function renderPhotoViewBar(groups) {
+    var seg = $('photoViewSeg');
+    if (seg) {
+      Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+        var on = b.getAttribute('data-val') === (ui.photoView === 'day' ? 'day' : 'month');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    var back = $('photoBackBtn');
+    var path = $('photoPath');
+    var inside = ui.photoView === 'month' && !!ui.photoMonth;
+    if (back) back.hidden = !inside;
+    if (path) {
+      var n = groups && groups.months ? groups.months.filter(function (m) { return m.key === ui.photoMonth; })[0] : null;
+      path.textContent = inside ? (monthTitle(ui.photoMonth) + (n ? ' · ' + Number(n.count).toLocaleString('ko-KR') + '장' : ''))
+        : (groups && groups.months ? (groups.months.length + '개월 · ' + Number(dm.photoList.length).toLocaleString('ko-KR') + '장') : '');
+    }
+  }
+  function photoDayHeadHtml(day) {
+    var d = C.dateFromKey(day);
+    var label = d ? ((d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'.charAt(d.getDay()) + ')') : '날짜 모름';
+    var n = dm.photoDayCounts[day || ''] || 0;
+    return '<div class="photo-day"><b>' + esc(label) + '</b><span>' + Number(n).toLocaleString('ko-KR') + '장</span></div>';
   }
   /* v1.1.11 · 한 번에 그리는 카드 수 — 3열 그리드에서 화면 여러 장분 */
   var PHOTO_CHUNK = 120;
@@ -5125,13 +5256,34 @@ var App = (function () {
   }
   function appendPhotoCells(n) {
     var grid = $('photoGrid');
-    var list = dm.photoList || [];
+    var list = dm.photoViewList || dm.photoList || [];
     if (!grid || !list.length) return 0;
     var from = dm.photoShown || 0;
     var to = Math.min(list.length, from + (n || PHOTO_CHUNK));
     if (to <= from) { renderPhotoMore(); return 0; }
+    /* v1.1.12 · 날짜가 바뀌는 자리에 날짜 머리(`12월 12일 (토) · 28장`)를,
+       전체 날짜별 보기에서는 달이 바뀌는 자리에 달 머리를 끼운다. */
+    var withMonth = ui.photoView === 'day';
+    var prevDay = dm.photoLastDay || '';
+    var prevMonth = dm.photoLastMonth || '';
     var html = '';
-    for (var i = from; i < to; i += 1) html += photoCellHtml(list[i]);
+    for (var i = from; i < to; i += 1) {
+      var p = list[i];
+      var day = photoDayKey(p);
+      var mk = day ? day.slice(0, 7) : '';
+      if (withMonth && mk !== prevMonth) {
+        html += '<div class="photo-monthdiv">' + esc(monthTitle(mk)) + '</div>';
+        prevMonth = mk;
+        prevDay = '';
+      }
+      if (day !== prevDay) {
+        html += photoDayHeadHtml(day);
+        prevDay = day;
+      }
+      html += photoCellHtml(p);
+    }
+    dm.photoLastDay = prevDay;
+    dm.photoLastMonth = prevMonth;
     dm.photoShown = to;
     var more = $('photoMore');
     if (more && more.parentNode === grid) more.insertAdjacentHTML('beforebegin', html);
@@ -5146,7 +5298,7 @@ var App = (function () {
     var old = $('photoMore');
     if (old && old.parentNode) old.parentNode.removeChild(old);
     if (photoMoreWatcher) { try { photoMoreWatcher.disconnect(); } catch (e) {} photoMoreWatcher = null; }
-    var left = (dm.photoList || []).length - (dm.photoShown || 0);
+    var left = (dm.photoViewList || dm.photoList || []).length - (dm.photoShown || 0);
     if (left <= 0) return;
     var el = document.createElement('button');
     el.type = 'button';
@@ -5186,7 +5338,7 @@ var App = (function () {
   function hydratePhotoThumbs() {
     var grid = $('photoGrid');
     if (!grid) return;
-    var cells = Array.prototype.slice.call(grid.querySelectorAll('.photo-cell[data-fid]'));
+    var cells = Array.prototype.slice.call(grid.querySelectorAll('.photo-cell[data-fid], .photo-month[data-fid]'));
     if (!cells.length) return;
     if (typeof IntersectionObserver !== 'function') {
       cells.forEach(function (c) { if (!c.classList.contains('has-img')) fillPhotoThumb(c); });
@@ -5285,16 +5437,61 @@ var App = (function () {
       }).join('');
   }
 
-  /* v1.1.5 · 파일 이름(20261129_144016.jpg)이나 만든 날짜에서 찍은 날을 얻는다.
-     Drive 목록으로 새로 들어온 사진도 날짜 배지가 붙도록. */
-  function photoTakenFrom(name, createdIso) {
-    var m = String(name || '').match(/(20\d{2})[.\-_]?(\d{2})[.\-_]?(\d{2})/);
-    if (m) {
-      var k = m[1] + '-' + m[2] + '-' + m[3];
-      if (C.parseDateKey(k)) return k;
-    }
-    var t = String(createdIso || '').slice(0, 10);
+  /* v1.1.12 · 사진 날짜 — ① Drive EXIF(imageMediaMetadata.time) → ② 파일 이름의 날짜
+     (카톡·스크린샷처럼 EXIF 가 없는 사진) → ③ 만든 날(createdTime)·고친 날(modifiedTime).
+     연도는 2000~2099, 실제 달력에 있는 날짜만 받는다. */
+  var PHOTO_DATE_SRC = { exif: '촬영', name: '파일 이름', upload: '업로드' };
+  function photoValidDay(y, m, d) {
+    y = Number(y); m = Number(m); d = Number(d);
+    if (!(y >= 2000 && y <= 2099)) return '';
+    if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return '';
+    var t = new Date(y, m - 1, d);
+    if (t.getFullYear() !== y || t.getMonth() !== m - 1 || t.getDate() !== d) return '';
+    return y + '-' + (m < 10 ? '0' + m : m) + '-' + (d < 10 ? '0' + d : d);
+  }
+  /* Drive 는 `2026:12:12 14:40:16` (EXIF 원본), 가끔 `2026-12-12T14:40:16Z`. */
+  function photoExifDay(time) {
+    var s = String(time || '').trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{4})[:\-.\/](\d{2})[:\-.\/](\d{2})/);
+    return m ? photoValidDay(m[1], m[2], m[3]) : '';
+  }
+  /* 파일 이름의 날짜: 20261212 · 2026-12-12 · 2026_12_12 · 2026.12.12
+     (KakaoTalk_20261212_144016 · Screenshot_20261212-144016 · IMG_20261212_144016523) */
+  function photoNameDay(name) {
+    var s = String(name || '');
+    var m = s.match(/(?:^|[^0-9])(20\d{2})(\d{2})(\d{2})(?![0-9])/);
+    if (m) { var k = photoValidDay(m[1], m[2], m[3]); if (k) return k; }
+    m = s.match(/(?:^|[^0-9])(20\d{2})[.\-_](\d{1,2})[.\-_](\d{1,2})(?![0-9])/);
+    if (m) { k = photoValidDay(m[1], m[2], m[3]); if (k) return k; }
+    return '';
+  }
+  function photoUploadDay(iso) {
+    var t = String(iso || '').slice(0, 10);
     return C.parseDateKey(t) || '';
+  }
+  /* 목록의 파일 하나 → { key: 'YYYY-MM-DD', src: 'exif'|'name'|'upload' } */
+  function photoDateInfo(f, old) {
+    var exif = photoExifDay(f && f.imageMediaMetadata && f.imageMediaMetadata.time);
+    if (exif) return { key: exif, src: 'exif' };
+    var named = photoNameDay(f && f.name);
+    if (named) return { key: named, src: 'name' };
+    var up = photoUploadDay((f && (f.createdTime || f.modifiedTime)) || (old && old.createdAt));
+    if (up) return { key: up, src: 'upload' };
+    return { key: (old && old.takenAt) || '', src: (old && old.dateSrc) || '' };
+  }
+  /* 사진 한 장의 날짜 키 — 촬영일이 없으면 올린 날 */
+  function photoDayKey(p) {
+    var t = String((p && (p.takenAt || p.createdAt)) || '').slice(0, 10);
+    return C.parseDateKey(t) || '';
+  }
+  function photoDateLabel(p) {
+    var day = photoDayKey(p);
+    if (!day) return '';
+    var src = PHOTO_DATE_SRC[p && p.dateSrc] || '';
+    if (src === '촬영') return '📷 ' + C.formatDotDate(day) + ' 촬영';
+    if (src === '파일 이름') return '📷 ' + C.formatDotDate(day) + ' · 파일 이름';
+    return '⬆️ ' + C.formatDotDate(day) + ' 업로드';
   }
 
   /* v1.1.11 · Drive 목록 — pageSize 1000 으로 nextPageToken 끝까지(수천~1만 개 이상).
@@ -5344,7 +5541,9 @@ var App = (function () {
         var dim = f.imageMediaMetadata || {};
         var vdim = f.videoMediaMetadata || {};
         var created = f.createdTime || (old ? old.createdAt : '') || nowIso();
-        var taken = (old && old.takenAt) || photoTakenFrom(f.name, created);
+        /* v1.1.12 · EXIF → 파일 이름 → 만든/고친 날 순서로 날짜를 정한다. */
+        var when = photoDateInfo(f, old);
+        var taken = when.key;
         next.push({
           id: old ? old.id : C.uid('ph'),
           fileId: f.id,
@@ -5357,6 +5556,7 @@ var App = (function () {
           desc: old ? old.desc : '',
           by: old ? old.by : [myWho()],
           takenAt: taken,
+          dateSrc: when.src || '',
           createdAt: old ? old.createdAt : created,
           updatedAt: old ? old.updatedAt : created
         });
@@ -5369,7 +5569,7 @@ var App = (function () {
         if (t > recentCut) { next.push(p); listed[p.fileId] = 1; }
       });
       next = C.dedupePhotos(next);
-      var sig = function (p) { return [p.fileId, p.name, p.takenAt || '', p.mime || '', p.dur || 0].join('|'); };
+      var sig = function (p) { return [p.fileId, p.name, p.takenAt || '', p.dateSrc || '', p.mime || '', p.dur || 0].join('|'); };
       var changed = JSON.stringify(next.map(sig)) != JSON.stringify(before.map(sig));
       state.photos = next;
       dm.listState = 'ready';
@@ -5777,13 +5977,17 @@ var App = (function () {
           });
           var dim2 = res.imageMediaMetadata || {};
           var vdim2 = res.videoMediaMetadata || {};
+          var upWhen = photoDateInfo({ name: res.name || prepared.name || row.file.name, createdTime: res.createdTime,
+            imageMediaMetadata: res.imageMediaMetadata }, null);
           state.photos.push({
             id: C.uid('ph'), fileId: res.id, name: res.name || prepared.name || row.file.name,
             mime: res.mimeType || type, size: parseInt(res.size, 10) || prepared.file.size || 0,
             w: dim2.width || vdim2.width || prepared.w || 0,
             h: dim2.height || vdim2.height || prepared.h || 0,
             dur: Math.round(Number(vdim2.durationMillis) || prepared.dur || 0),
-            desc: '', by: [myWho()], takenAt: today(), createdAt: nowIso(), updatedAt: nowIso()
+            /* v1.1.12 · 방금 올린 사진도 파일 이름·EXIF 에 날짜가 있으면 그 날로 */
+            desc: '', by: [myWho()], takenAt: upWhen.key || today(), dateSrc: upWhen.src || 'upload',
+            createdAt: nowIso(), updatedAt: nowIso()
           });
           row.state = 'done'; row.pct = 1;
           row.file = null;   /* 다 올린 파일은 붙들지 않는다(수천 장 메모리) */
@@ -5894,7 +6098,8 @@ var App = (function () {
       }
     }
     fill($('lbMeta'), '<span>' + esc(whoListText(p.by)) + '</span>' +
-      (p.takenAt ? '<span>· ' + esc(C.formatDotDate(p.takenAt)) + '</span>' : '') +
+      (photoDateLabel(p) ? '<span>· ' + esc(photoDateLabel(p)) + '</span>' : '') +
+      (p.dateSrc === 'upload' ? '<span class="lb-src">(촬영일 정보 없음)</span>' : '') +
       (p.size ? '<span>· ' + esc(fmtSize(p.size)) + '</span>' : '') +
       ((p.w && p.h) ? '<span>· ' + p.w + '×' + p.h + '</span>' : '') +
       '<span>· ' + (Drive.valid() ? 'Drive 연결됨' : 'Google 연결 필요') + '</span>');
@@ -6334,7 +6539,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.11 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진·동영상·GIF 는 Google Drive(연결은 서버가 자동 갱신), 나머지는 이 기기 + 둘의 서버에 저장됩니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v1.1.12 · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진·동영상·GIF 는 Google Drive(연결은 서버가 자동 갱신), 나머지는 이 기기 + 둘의 서버에 저장됩니다.<br>사진 날짜는 EXIF 촬영 시각 → 파일 이름 날짜 → 올린 날 순으로 정해집니다.</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -7513,6 +7718,24 @@ var App = (function () {
     },
     'photo-refresh': function () { loadPhotos(false); },
     'photo-filter': function (el) { ui.photoFilter = el.getAttribute('data-val') || 'all'; renderPhotoChips(); renderPhotos(); },
+    /* v1.1.12 · 월별 폴더 ↔ 전체 날짜별 전환, 달 폴더 열기/돌아가기 */
+    'photo-view': function (el) {
+      var v = el.getAttribute('data-val') === 'day' ? 'day' : 'month';
+      ui.photoView = v;
+      ui.photoMonth = '';
+      renderPhotos();
+      var grid = $('photoGrid');
+      if (grid) { try { grid.scrollIntoView({ block: 'start' }); } catch (e) {} }
+    },
+    'open-month': function (el) {
+      ui.photoView = 'month';
+      ui.photoMonth = el.getAttribute('data-month') || '';
+      renderPhotos();
+      var grid = $('photoGrid');
+      if (grid) { try { grid.scrollIntoView({ block: 'start' }); } catch (e) {} }
+    },
+    'photo-month-back': function () { ui.photoMonth = ''; renderPhotos(); },
+    'photo-month-up': function () { ui.photoView = 'month'; ui.photoMonth = ''; renderPhotos(); },
     'open-photo': function (el) { openLightbox(el.getAttribute('data-id')); },
     'folder-list': function () {
       if (!Drive.valid()) { toast('Google 연결 후 폴더를 고를 수 있어요'); connectGoogle(); return; }
@@ -8000,15 +8223,41 @@ var App = (function () {
         var box = $('uploadList');
         return {
           total: (dm.photoList || []).length,
+          viewTotal: (dm.photoViewList || dm.photoList || []).length,
           shown: dm.photoShown || 0,
           cells: document.querySelectorAll('#photoGrid .photo-cell').length,
+          months: document.querySelectorAll('#photoGrid .photo-month').length,
+          days: document.querySelectorAll('#photoGrid .photo-day').length,
+          monthDivs: document.querySelectorAll('#photoGrid .photo-monthdiv').length,
+          view: ui.photoView,
+          month: ui.photoMonth,
           more: !!$('photoMore'),
           moreText: ($('photoMore') || {}).textContent || '',
           uploadHead: box ? String(box.textContent || '').slice(0, 120) : '',
           uploadNodes: box ? box.querySelectorAll('*').length : 0
         };
       },
+      /* v1.1.12 · 날짜 우선순위(EXIF → 파일 이름 → 만든/고친 날) QA 훅 */
+      dateInfo: function (f, old) { return photoDateInfo(f || {}, old || null); },
+      monthFolders: function () {
+        return Array.prototype.map.call(document.querySelectorAll('#photoGrid .photo-month'), function (b) {
+          return { key: b.getAttribute('data-month'), title: (b.querySelector('.pm-t') || {}).textContent || '',
+            count: (b.querySelector('.pm-n') || {}).textContent || '', fid: b.getAttribute('data-fid') || '' };
+        });
+      },
+      dayHeads: function () {
+        return Array.prototype.map.call(document.querySelectorAll('#photoGrid .photo-day'), function (b) {
+          return { label: (b.querySelector('b') || {}).textContent || '', count: (b.querySelector('span') || {}).textContent || '' };
+        });
+      },
       appendPhotos: function (n) { return appendPhotoCells(n || PHOTO_CHUNK); },
+      /* v1.1.12 · 보기 전환 QA 훅 — 'month' | 'day', month 는 'YYYY-MM' */
+      setPhotoView: function (v, month) {
+        ui.photoView = v === 'day' ? 'day' : 'month';
+        ui.photoMonth = month || '';
+        renderPhotos();
+        return { view: ui.photoView, month: ui.photoMonth };
+      },
       collectEntries: function (entries) { return collectDropFiles(entries); },
       dropFiles: function (dt) { return handlePhotoDrop(dt); },
       lightbox: function () {
