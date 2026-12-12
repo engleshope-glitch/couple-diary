@@ -3056,7 +3056,7 @@ var Drive = (function () {
         } catch (e) {}
         if (typeof o.openAuth === 'function') {
           Promise.resolve(o.openAuth(auth, { redirectUri: redirect, state: state, codeVerifier: verifier }))
-            .then(function (raw) { return finishFromQuery(raw); })
+            .then(function (raw) { return finishFromQuery(raw, { redirectUri: redirect, codeVerifier: verifier }); })
             .then(function () { resolve({ connected: true, exp: expiry(), email: (conn && conn.email) || '' }); })
             .catch(function (e2) { reject(e2 || new Error('Google 연결을 하지 못했어요.')); });
           return;
