@@ -291,7 +291,7 @@ class Backend:
         auth = request.headers.get('authorization') or ''
         token = auth[7:].strip() if auth.lower().startswith('bearer ') else ''
         self.drive_calls.append({'path': u.path, 'q': u.query, 'token': token, 'method': request.method})
-        if self.drive_401_once:
+        if self.drive_401_once and u.path.endswith('/drive/v3/files') and request.method == 'GET':
             self.drive_401_once = False
             fulfill(route, 401, json.dumps({'error': {'code': 401, 'message': 'Invalid Credentials'}}))
             return
@@ -589,14 +589,15 @@ with sync_playwright() as p:
         section('회귀 · Drive 401 이면 refresh 후 한 번 더 시도')
         backend.drive_401_once = True
         before_r = len([c for c in backend.fn_calls if c['action'] == 'refresh'])
-        before_d = len(backend.drive_calls)
+        def list_calls():
+            return len([c for c in backend.drive_calls if c['method'] == 'GET' and c['path'].endswith('/drive/v3/files')])
+        before_d = list_calls()
         lst3 = pg.evaluate("""async () => {
           try { const r = await Drive.listFiles('FOLDER1'); return { ok: true, n: r.files.length }; }
           catch (e) { return { ok: false, error: String(e && e.message) }; }
         }""")
         check('401 뒤 재시도로 성공', lst3.get('ok') and lst3.get('n') == 5, lst3)
-        check('401 한 번 + 재시도 한 번', 2 <= (len(backend.drive_calls) - before_d) <= 3,
-              len(backend.drive_calls) - before_d)
+        check('401 한 번 + 재시도 한 번', 2 <= (list_calls() - before_d) <= 3, list_calls() - before_d)
         check('refresh 도 불렀다', len([c for c in backend.fn_calls if c['action'] == 'refresh']) > before_r)
 
         section('회귀 · 사진 업로드도 401 이면 refresh 후 다시 올린다')
@@ -696,6 +697,7 @@ with sync_playwright() as p:
         check('동영상 미리보기에 원본 동영상을 받지 않는다', 'FILEV' not in backend.media_calls, backend.media_calls)
         check('GIF 는 원본을 받아 움직이게 보여 준다', 'FILEG' in backend.media_calls, backend.media_calls)
         check('GIF 카드도 그림이 보인다', grid2.get('FILEG', {}).get('nw', 0) > 0, grid2.get('FILEG'))
+        pg.screenshot(path=str(SHOTS / '60-v1100-grid.png'))
 
         section('v1.1.10 · 라이트박스에서 동영상이 바로 재생된다')
         before_media = len(backend.media_calls)
@@ -965,6 +967,7 @@ lines.append('## 스크린샷')
 lines.append('')
 lines.append('- `qa/screenshots/51-v119-settings.png` — 설정의 사진·Google Drive 카드(자동 갱신)')
 lines.append('- `qa/screenshots/52-v1100-photos.png` — 사진 탭')
+lines.append('- `qa/screenshots/60-v1100-grid.png` — 사진·영상·GIF 그리드(▶ 배지·길이·GIF)')
 lines.append('- `qa/screenshots/61-v1100-video.png` — 라이트박스 동영상 재생')
 lines.append('- `qa/screenshots/62-v1100-gif.png` — 라이트박스 GIF')
 lines.append('- `qa/screenshots/63-v1100-upload.png` — 사진·동영상 올리기')
