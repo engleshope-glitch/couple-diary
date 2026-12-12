@@ -1,5 +1,5 @@
 /* 우리 둘 · 커플 다이어리 — 오프라인 우선 서비스 워커 (상대 경로 ./) */
-const CACHE = 'couple-diary-v1.1.9';
+const CACHE = 'couple-diary-v1.1.10';
 const ASSETS = [
   './',
   './index.html',
