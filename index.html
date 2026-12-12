@@ -5061,6 +5061,9 @@ var App = (function () {
     }
     var cb = $('photoConnectBtn');
     if (cb) cb.textContent = st.connected ? 'Google 다시 연결' : 'Google 연결';
+    /* v1.1.11 · 폴더째 올리기는 PC 브라우저 전용 — 앱(WebView)·모바일에서는 숨긴다. */
+    var fb = $('photoFolderUploadBtn');
+    if (fb) fb.hidden = (C.device().platform || 'web') !== 'web';
     var fi = $('photoFolderInfo');
     if (fi) {
       fi.innerHTML = folder.id
