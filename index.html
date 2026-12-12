@@ -5370,7 +5370,8 @@ var App = (function () {
       setTimeout(function () { finish(0, 0, 0); }, 6000);
     });
   }
-  function compressImage(file, maxSide) {    return new Promise(function (resolve) {
+  function compressImage(file, maxSide) {
+    return new Promise(function (resolve) {
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
