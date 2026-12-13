@@ -1729,7 +1729,7 @@ failed = [(n, d) for n, ok, d in results if not ok]
 total = len(results)
 lines = ['# 우리 둘 v1.1.13 · QA 결과', '']
 lines.append(f'- 결과: **{passed}/{total} 통과**' + (f' · 실패 {len(failed)}' if failed else ' · 실패 0'))
-lines.append('- 실행: `python3 -u qa/run_qa_v1113.py` (Chromium · Supabase·Edge Function·Google 모킹)')
+lines.append('- 실행: `LD_LIBRARY_PATH=/workspace/libs/usr/lib/x86_64-linux-gnu python3 -u qa/run_qa_v1113.py` (Chromium · Supabase·Edge Function·Google 모킹)')
 lines.append('')
 lines.append('## 항목')
 lines.append('')
