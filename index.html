@@ -1145,7 +1145,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.14';
+  var APP_VERSION = '1.1.15';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1363,9 +1363,25 @@ var CoupleCore = (function () {
     if (!d) return null;
     var t = dateFromKey(todayK);
     if (!t) return null;
-    var thisYear = new Date(t.getFullYear(), d.getMonth(), d.getDate());
-    if (thisYear.getTime() < t.getTime()) thisYear = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate());
+    /* v1.1.15 · 윤년 2월 29일은 그해 마지막 날(2월 28일)로 맞춘다 —
+       안드로이드 위젯(`WidgetDdayPlan.yearlyOn`)과 같은 규칙.
+       (예전에는 JS Date 가 3월 1일로 넘어가 웹과 위젯이 다른 날을 가리켰다.) */
+    function inYear(y) {
+      var last = new Date(y, d.getMonth() + 1, 0).getDate();
+      return new Date(y, d.getMonth(), Math.min(d.getDate(), last));
+    }
+    var thisYear = inYear(t.getFullYear());
+    if (thisYear.getTime() < t.getTime()) thisYear = inYear(t.getFullYear() + 1);
     return ymd(thisYear);
+  }
+  /* v1.1.15 · `그날부터 (since)` 의 셈 — **시작일을 1일째로 포함**한다.
+     · 시작일 당일 = 1일째 = `D+1` · 하루 지나면 `D+2` · **100일은 시작일 + 99일**
+     · 아직 오지 않은 날(시작일이 미래)은 아직 세지 않으므로 `D-1` 처럼 남은 날로 센다.
+     웹앱 · 안드로이드 위젯(`WidgetDdayPlan.info`)이 같은 규칙을 쓴다. */
+  function sinceCount(dateKey, todayK) {
+    var elapsed = dayDiff(dateKey, todayK || todayKey());
+    if (!isFinite(elapsed)) return NaN;
+    return elapsed >= 0 ? elapsed + 1 : elapsed;
   }
   function ddayInfo(dateKey, todayK, mode, repeat) {
     var today = todayK || todayKey();
@@ -1378,7 +1394,11 @@ var CoupleCore = (function () {
     }
     var days = dayDiff(today, target);
     var label;
-    if (days === 0) label = 'D-DAY';
+    if (mode === 'since') {
+      /* 시작일 포함 — 오늘부터 센 날 수(1일째=D+1). */
+      var n = sinceCount(dateKey, today);
+      label = (n >= 0 ? 'D+' : 'D-') + Math.abs(n);
+    } else if (days === 0) label = 'D-DAY';
     else if (days > 0) label = 'D-' + days;
     else label = 'D+' + Math.abs(days);
     var tone = days === 0 ? 'today' : (days > 0 ? (days <= 7 ? 'soon' : 'far') : 'past');
@@ -1393,12 +1413,14 @@ var CoupleCore = (function () {
     if (!isFinite(info.days)) {
       label = ''; num = ''; prefix = '';
     } else if (mode === 'since') {
-      var d = dayDiff(ddesc.date, today);
-      prefix = d >= 0 ? 'D+' : 'D-';
-      num = Math.abs(d).toString();
-      label = d === 0 ? 'D-DAY' : 'D+' + d;
+      /* v1.1.15 · 시작일을 1일째로 포함 — 시작일 당일 `D+1`, 100일은 시작일+99일(`D+100`). */
+      var n = sinceCount(ddesc.date, today);
+      prefix = n >= 0 ? 'D+' : 'D-';
+      num = Math.abs(n).toString();
+      label = prefix + num;
     } else {
-      prefix = info.days >= 0 ? 'D-' : 'D+';
+      /* v1.1.15 · 그날 당일은 숫자 대신 `D-DAY` 로 — 예전에는 `D-0` 으로 보였다. */
+      prefix = info.days > 0 ? 'D-' : (info.days < 0 ? 'D+' : '');
       num = Math.abs(info.days).toString();
       label = info.label;
     }
@@ -2949,7 +2971,7 @@ var CoupleCore = (function () {
     formatDateKo: formatDateKo, formatShortDay: formatShortDay, formatDotDate: formatDotDate, formatRangeKo: formatRangeKo,
     monthLabel: monthLabel, monthKey: monthKey, monthGrid: monthGrid, weekRanges: weekRanges, addMonths: addMonths,
     normalizeTime: normalizeTime, formatTime: formatTime, chunk: chunk,
-    ddayInfo: ddayInfo, planDday: planDday, sortDdays: sortDdays, yearlyTarget: yearlyTarget,
+    ddayInfo: ddayInfo, planDday: planDday, sortDdays: sortDdays, yearlyTarget: yearlyTarget, sinceCount: sinceCount,
     category: category, placeCat: placeCat, personOf: personOf, revisitLabel: revisitLabel, whoLabel: whoLabel,
     eventEnd: eventEnd, eventCovers: eventCovers, eventIsRange: eventIsRange,
     filterEvents: filterEvents, sortEvents: sortEvents, groupEventsByDate: groupEventsByDate,
@@ -7187,7 +7209,8 @@ var App = (function () {
       }).join('') + '</div></div></div>' +
       inputRow('이름', 'fLabel', d ? d.label : '', { placeholder: '예: 사귄 날, 겨울 여행, 자기 생일', maxlength: 24 }) +
       inputRow('날짜', 'fDate', d ? d.date : today(), { type: 'date' }) +
-      '<div class="field-row"><label>세는 방식</label>' + picker('fMode', [{ value: 'until', label: '그날까지 (D-n)' }, { value: 'since', label: '그날부터 (D+n)' }], d ? d.mode : 'until') + '</div>' +
+      '<div class="field-row"><label>세는 방식</label>' + picker('fMode', [{ value: 'until', label: '그날까지 (D-n)' }, { value: 'since', label: '그날부터 (1일째부터)' }], d ? d.mode : 'until') + '</div>' +
+      '<p class="hint">그날부터는 <b>시작일을 1일째</b>로 세요 — 시작일 당일 <b>D+1</b>, <b>100일</b>은 시작일 + 99일이에요.</p>' +
       '<label class="check-row" style="border:0;padding:0"><span><span class="lbl">매년 반복</span><span class="sub">생일·기념일처럼 해마다 돌아오는 날</span></span><input type="checkbox" id="fRepeat" style="width:20px;height:20px;accent-color:#d97b90"' + (d && d.repeat === 'yearly' ? ' checked' : '') + '></label>' +
       '<label class="check-row" style="border:0;padding:0"><span><span class="lbl">📌 맨 앞에 고정</span><span class="sub">배너에서 가장 먼저 보여요</span></span><input type="checkbox" id="fPinned" style="width:20px;height:20px;accent-color:#d97b90"' + (d && d.pinned ? ' checked' : '') + '></label>' +
       inputRow('메모 (선택)', 'fNote', d ? d.note : '', { placeholder: '예: 숙소·기차 예약 완료', maxlength: 120 });
