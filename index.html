@@ -1145,7 +1145,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.15';
+  var APP_VERSION = '1.1.16';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -3905,6 +3905,8 @@ var Sync = (function () {
   var getState = function () { return null; };
   var session = loadSession();
   var ws = null, wsRef = 0, wsTimer = null, hbTimer = null, attempt = 0;
+  /* v1.1.16 · 실시간 WebSocket 재연결 — 횟수 제한 없이 지수 백오프(2.5초 → 최대 60초)로 계속 다시 붙는다. */
+  var WS_RETRY_BASE = 2500, WS_RETRY_MAX = 60000;
   var pollTimer = null, pushTimer = null, retryPushTimer = null;
   var dirty = false, pulled = false, pulling = false, pushing = false, stopped = true, lastPullAt = 0;
 
@@ -4262,11 +4264,10 @@ var Sync = (function () {
     var url = base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(API_KEY) +
       '&vsn=1.0.0&access_token=' + encodeURIComponent(token);
     try { ws = new WebSocket(url); }
-    catch (e) { info.realtime = 'off'; return; }
+    catch (e) { info.realtime = 'off'; scheduleWsRetry(); return; }
     info.realtime = 'connecting';
     emit();
     ws.onopen = function () {
-      attempt = 0;
       wsRef += 1;
       var joinRef = String(wsRef);
       wsSend({
@@ -4296,7 +4297,7 @@ var Sync = (function () {
       if (!msg) return;
       if (msg.event === 'phx_reply') {
         var st = msg.payload && msg.payload.status;
-        if (st === 'ok') { info.realtime = 'live'; emit(); }
+        if (st === 'ok') { attempt = 0; info.realtime = 'live'; emit(); }
         else if (st === 'error') { info.realtime = 'error'; emit(); scheduleWsRetry(); }
         return;
       }
@@ -4323,13 +4324,22 @@ var Sync = (function () {
     };
   }
   function scheduleWsRetry() {
-    if (stopped) return;
+    if (stopped || !isLoggedIn()) return;
     attempt += 1;
-    if (attempt > 6) { info.realtime = 'off'; emit(); return; }
     wsClose();
-    var delay = Math.min(30000, 2500 * Math.pow(2, attempt - 1));
+    /* v1.1.16 · 재연결 횟수 제한을 두지 않는다 — 끊기면 지수 백오프로 계속 다시 붙는다. */
+    var delay = Math.min(WS_RETRY_MAX, WS_RETRY_BASE * Math.pow(2, Math.min(attempt - 1, 10)));
     if (wsTimer) clearTimeout(wsTimer);
     wsTimer = setTimeout(openWs, delay);
+    emit();
+  }
+  /* v1.1.16 · online 이벤트 — WebSocket 이 닫혀 있으면 백오프를 기다리지 않고 즉시 다시 붙는다. */
+  function reconnectWsIfClosed() {
+    if (stopped || !isLoggedIn()) return;
+    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+    attempt = 0;
+    if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+    openWs();
   }
 
   /* ---------------- 폴링 / 포커스 / 시작 ---------------- */
@@ -4487,7 +4497,7 @@ var Sync = (function () {
       if (document.visibilityState === 'visible') focusPull();
     });
     window.addEventListener('focus', focusPull);
-    window.addEventListener('online', function () { if (isLoggedIn()) { pullNow().then(function () { if (dirty) push(true); }); } });
+    window.addEventListener('online', function () { if (isLoggedIn()) { reconnectWsIfClosed(); pullNow().then(function () { if (dirty) push(true); }); } });
     window.addEventListener('offline', function () { if (isLoggedIn()) setStatus('err', '오프라인 · 이 기기에 저장 중'); });
   }
 
