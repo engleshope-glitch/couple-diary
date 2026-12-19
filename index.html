@@ -16,6 +16,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
+<!-- v1.1.21 · Pretendard Variable 자체 호스팅(공식 1.3.9 dynamic subset, SIL OFL) — 기기마다 다른 글꼴·숫자 폭을 하나로 -->
+<link rel="stylesheet" href="./fonts/pretendard-variable.css">
 <title>우리 둘 · 커플 다이어리</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -190,6 +192,24 @@ mark{background:color-mix(in srgb,var(--butter) 80%,transparent);color:inherit;b
 .dday-add{flex:0 0 auto;width:132px;border-radius:20px;border:1.5px dashed var(--line-2);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:12px;font-weight:700;scroll-snap-align:center;padding:14px 10px}
 .dday-add .plus{font-size:20px;line-height:1;color:var(--rose)}
 .dday-empty{flex:1;border-radius:20px;border:1.5px dashed var(--line-2);background:var(--card);padding:18px 16px;font-size:13px;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;min-height:96px}
+/* v1.1.21 · 자동 기념일 제안 — '사귄 날' D-day 기준 다가오는 100일·주년을 1탭으로 등록 */
+.anniv-suggest{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.anniv-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);padding:10px 12px}
+.anniv-cap{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--muted);margin-bottom:6px}
+.anniv-cap svg{width:13px;height:13px;color:var(--rose)}
+.anniv-list{display:flex;flex-direction:column;gap:7px}
+.anniv-item{display:flex;align-items:center;gap:9px;min-width:0}
+.anniv-item .an-emoji{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--rose-soft);font-size:15px;line-height:1;flex:none}
+.anniv-item .an-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
+.anniv-item .an-lbl{font-size:13px;font-weight:850;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.anniv-item .an-sub{font-size:11px;font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.anniv-item .an-sub b{color:var(--rose-deep);font-weight:800}
+.an-add{flex:none;height:32px;padding:0 11px;border-radius:11px;border:1px solid color-mix(in srgb,var(--rose) 40%,transparent);background:var(--rose-soft);color:var(--rose-deep);font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;transition:transform .14s ease}
+.an-add:active{transform:scale(.95)}
+.an-add svg{width:13px;height:13px;stroke-width:2.2}
+.anniv-guide{display:flex;align-items:center;gap:10px}
+.anniv-guide .an-txt{flex:1 1 auto;min-width:0;font-size:12px;font-weight:700;color:var(--ink-2);line-height:1.45}
+.anniv-guide .an-txt b{color:var(--rose-deep)}
 
 /* ---------- layout ---------- */
 .app-main{max-width:1080px;margin:0 auto;padding:12px 16px calc(96px + var(--bottom-inset))}
@@ -206,9 +226,12 @@ mark{background:color-mix(in srgb,var(--butter) 80%,transparent);color:inherit;b
 /* ---------- tabbar (mobile) ---------- */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:1px;padding:7px 6px calc(7px + var(--bottom-inset));background:var(--nav-bg);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
 .tabbar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 1px 6px;border-radius:14px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:-.03em;transition:color .16s,background .16s}
-.tabbar button .tb-ic{display:block;width:22px;text-align:center;font-size:18px;line-height:1;filter:grayscale(.55) opacity(.72);transition:filter .16s,transform .16s}
+/* v1.1.21 · 하단 탭바 아이콘 — OS별로 달라 보이던 이모지 대신 단일 라인 SVG 세트(비활성 muted · 활성 rose-deep + 굵은 선) */
+.tabbar button .tb-ic{display:grid;place-items:center;width:24px;height:24px;color:inherit;transition:transform .16s,color .16s}
+.tabbar button .tb-ic svg{width:23px;height:23px;stroke-width:1.75;transition:stroke-width .16s}
 .tabbar button.on{color:var(--rose-deep);background:var(--rose-soft)}
-.tabbar button.on .tb-ic{filter:none;transform:translateY(-1px)}
+.tabbar button.on .tb-ic{transform:translateY(-1px)}
+.tabbar button.on .tb-ic svg{stroke-width:2.15}
 .tabbar button:active .tb-ic{transform:scale(.9)}
 
 /* ---------- chips / buttons / fields ---------- */
@@ -756,7 +779,8 @@ details.adv[open] summary:after{content:"▴"}
 .search-empty .big{display:block;font-size:30px;margin-bottom:10px;opacity:.85}
 
 /* ---------- toast / install ---------- */
-.toast{position:fixed;left:50%;bottom:calc(84px + var(--bottom-inset));transform:translate(-50%,14px);z-index:120;background:rgba(60,42,49,.94);color:#fff;font-size:12.5px;font-weight:700;padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center}
+/* v1.1.21 · 토스트 — 하단 탭바·입력(저장) 바 위 12px(JS 가 실제 막대 높이를 재어 bottom 을 맞춤) · 폭을 좁혀 내용을 덜 가림 */
+.toast{position:fixed;left:50%;bottom:calc(80px + var(--bottom-inset));transform:translate(-50%,14px);z-index:120;background:rgba(60,42,49,.94);color:#fff;font-size:12.5px;font-weight:700;padding:9px 15px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(340px,calc(100vw - 48px));text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :root[data-theme="dark"] .toast{background:rgba(244,233,240,.96);color:#241e2b}
 .install-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--rose) 35%,transparent);background:var(--rose-soft);margin-bottom:12px;font-size:11.5px;color:var(--ink-2);line-height:1.5}
@@ -791,14 +815,17 @@ details.adv[open] summary:after{content:"▴"}
   .pc-tabs{display:flex;gap:4px;max-width:1080px;margin:0 auto;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}
   .pc-tabs::-webkit-scrollbar{display:none}
   .pc-tab{height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:800;color:var(--muted);display:inline-flex;align-items:center;gap:8px;transition:all .16s;white-space:nowrap}
+  .pc-tab svg{width:17px;height:17px;stroke-width:1.8;transition:stroke-width .16s}
   .pc-tab:hover{background:var(--card-2);color:var(--ink-2)}
   .pc-tab.on{background:var(--card);color:var(--rose-deep);box-shadow:var(--shadow-sm)}
+  .pc-tab.on svg{stroke-width:2.1}
   .seg{max-width:440px}
   .dday-wrap{padding-top:0}
   .dday-track{overflow-x:visible;flex-wrap:wrap}
   .dday-card{width:calc((100% - 30px)/4);min-width:180px}
   .dday-add{width:calc((100% - 30px)/4);min-width:140px}
   .dday-dots,.dday-nav [data-act="dday-prev"],.dday-nav [data-act="dday-next"]{display:none}
+  .anniv-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
   .toast{bottom:32px}
   .brand-t{font-size:18px}
 }
@@ -822,7 +849,7 @@ details.adv[open] summary:after{content:"▴"}
   .modal-body{padding-left:16px;padding-right:16px}
   .dday-card{width:88vw}
   .cal-title{font-size:16px;padding:0}
-  .tabbar button .tb-ic{font-size:17px}
+  .tabbar button .tb-ic svg{width:21px;height:21px}
   .today-sq{width:36px;height:36px}
   .today-sq b{font-size:14.5px}
   .chips-sub .chip{height:32px;font-size:11.5px;padding:0 12px}
@@ -898,6 +925,12 @@ details.adv[open] summary:after{content:"▴"}
   <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 1 0-2.3 6.1"/><path d="M20 4.5v7h-7"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.4-4.4-7.4-9.4A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.4 3c0 5-7.4 9.4-7.4 9.4z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></symbol>
+  <!-- v1.1.21 · 탭바 아이콘 — 24px 라인 세트, stroke 는 currentColor(활성/비활성 색 자동) -->
+  <symbol id="i-tab-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="5.2" width="16.4" height="15" rx="3"/><path d="M3.8 9.8h16.4M8.4 3.2v4M15.6 3.2v4"/><path d="M8.2 14h2.1M13.7 14h2.1"/></symbol>
+  <symbol id="i-tab-todo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.2"/><path d="M8 12.3l2.7 2.7 5.3-5.6"/></symbol>
+  <symbol id="i-tab-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.6s6.4-5.6 6.4-10.4a6.4 6.4 0 0 0-12.8 0c0 4.8 6.4 10.4 6.4 10.4z"/><circle cx="12" cy="10.2" r="2.3"/></symbol>
+  <symbol id="i-tab-photos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6A3 3 0 0 1 7 5.6h1.4l1.2-2h4.8l1.2 2H17a3 3 0 0 1 3 3v8.4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><circle cx="12" cy="12.9" r="3.2"/></symbol>
+  <symbol id="i-tab-memo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 5.8A2.8 2.8 0 0 1 8 3h8a2.8 2.8 0 0 1 2.8 2.8v12.4A2.8 2.8 0 0 1 16 21H8a2.8 2.8 0 0 1-2.8-2.8z"/><path d="M8.6 8.2h6.8M8.6 11.8h6.8M8.6 15.4h3.8"/></symbol>
 </svg>
 
 <div class="topbar">
@@ -916,11 +949,11 @@ details.adv[open] summary:after{content:"▴"}
     </div>
   </div>
   <nav class="pc-tabs" id="pcTabs" aria-label="화면 전환">
-    <button class="pc-tab on" type="button" data-act="tab" data-tab="calendar">📅 일정</button>
-    <button class="pc-tab" type="button" data-act="tab" data-tab="todo">✅ 할일·위시</button>
-    <button class="pc-tab" type="button" data-act="tab" data-tab="review">🏨 장소 리뷰</button>
-    <button class="pc-tab" type="button" data-act="tab" data-tab="photos">📸 사진</button>
-    <button class="pc-tab" type="button" data-act="tab" data-tab="memo">📝 메모</button>
+    <button class="pc-tab on" type="button" data-act="tab" data-tab="calendar"><svg aria-hidden="true"><use href="#i-tab-cal"/></svg>일정</button>
+    <button class="pc-tab" type="button" data-act="tab" data-tab="todo"><svg aria-hidden="true"><use href="#i-tab-todo"/></svg>할일·위시</button>
+    <button class="pc-tab" type="button" data-act="tab" data-tab="review"><svg aria-hidden="true"><use href="#i-tab-review"/></svg>장소 리뷰</button>
+    <button class="pc-tab" type="button" data-act="tab" data-tab="photos"><svg aria-hidden="true"><use href="#i-tab-photos"/></svg>사진</button>
+    <button class="pc-tab" type="button" data-act="tab" data-tab="memo"><svg aria-hidden="true"><use href="#i-tab-memo"/></svg>메모</button>
   </nav>
 </div>
 
@@ -940,6 +973,8 @@ details.adv[open] summary:after{content:"▴"}
   </div>
   <div class="dday-track" id="ddayTrack"></div>
   <div class="dday-dots" id="ddayDots"></div>
+  <!-- v1.1.21 · '사귄 날' 기준 자동 기념일 제안(100일 · 200일 · 1주년 …) — JS 가 채운다 -->
+  <div class="anniv-suggest" id="annivSuggest" aria-label="다가오는 기념일 제안" hidden></div>
 </section>
 
 <main class="app-main">
@@ -1067,11 +1102,11 @@ details.adv[open] summary:after{content:"▴"}
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="화면 전환">
-  <button class="on" type="button" data-act="tab" data-tab="calendar"><span class="tb-ic">📅</span><span>일정</span></button>
-  <button type="button" data-act="tab" data-tab="todo"><span class="tb-ic">✅</span><span>할일·위시</span></button>
-  <button type="button" data-act="tab" data-tab="review"><span class="tb-ic">🏨</span><span>장소 리뷰</span></button>
-  <button type="button" data-act="tab" data-tab="photos"><span class="tb-ic">📸</span><span>사진</span></button>
-  <button type="button" data-act="tab" data-tab="memo"><span class="tb-ic">📝</span><span>메모</span></button>
+  <button class="on" type="button" data-act="tab" data-tab="calendar"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-cal"/></svg></span><span>일정</span></button>
+  <button type="button" data-act="tab" data-tab="todo"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-todo"/></svg></span><span>할일·위시</span></button>
+  <button type="button" data-act="tab" data-tab="review"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-review"/></svg></span><span>장소 리뷰</span></button>
+  <button type="button" data-act="tab" data-tab="photos"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-photos"/></svg></span><span>사진</span></button>
+  <button type="button" data-act="tab" data-tab="memo"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-memo"/></svg></span><span>메모</span></button>
 </nav>
 
 <input type="file" id="photoFile" accept="image/*,video/*" multiple hidden>
@@ -1152,7 +1187,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.20';
+  var APP_VERSION = '1.1.21';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1447,6 +1482,81 @@ var CoupleCore = (function () {
       var yt = y.p.days >= 0 ? y.p.days : 900000 + Math.abs(y.p.days);
       return xt - yt;
     }).map(function (o) { return o.d; });
+  }
+
+  /* v1.1.21 · 자동 기념일 제안 — '사귄 날' D-day(그날부터)를 기준으로 다가오는 100일 배수·주년을 계산한다.
+     · 사귄 날 당일이 1일째 → 100일은 시작일 + 99일 (sinceCount 와 같은 셈)
+     · 주년은 같은 달·일, 윤년 2월 29일은 그해 마지막 날로 맞춘다(yearlyTarget 과 같은 규칙)
+     · 이미 등록한 D-day 와 같은 날짜는 다시 제안하지 않고, 다가오는 순으로 최대 2개만 고른다. */
+  function isSajuLabel(label) { return /사귄|만난|만나|처음/.test(String(label || '')); }
+  function annivAnchor(ddays) {
+    var list = ddays || [];
+    var best = null, bestScore = -1;
+    for (var i = 0; i < list.length; i += 1) {
+      var d = list[i];
+      if (!d || !parseDateKey(d.date) || !isSajuLabel(d.label)) continue;
+      var s = String(d.label || '').replace(/\s+/g, '');
+      if (s.indexOf('사귄') < 0 && d.mode !== 'since') continue;
+      var score = (s === '사귄날' ? 4 : 0) + (s.indexOf('사귄') >= 0 ? 2 : 0) + (d.mode === 'since' ? 1 : 0);
+      if (score > bestScore) { bestScore = score; best = d; }
+    }
+    return best;
+  }
+  function annivDateY(startKey, years) {
+    var b = dateFromKey(startKey);
+    if (!b) return '';
+    var y = b.getFullYear() + years;
+    var last = new Date(y, b.getMonth() + 1, 0).getDate();
+    return ymd(new Date(y, b.getMonth(), Math.min(b.getDate(), last)));
+  }
+  function annivSuggestions(ddays, todayK) {
+    var today = todayK || todayKey();
+    var anchor = annivAnchor(ddays);
+    if (!anchor) return [];
+    var start = anchor.date;
+    var n0 = sinceCount(start, today);
+    if (!isFinite(n0) || n0 < 1) return [];
+    var cands = [], k, n;
+    var firstHundred = Math.max(1, Math.ceil(n0 / 100));
+    for (k = 0; k < 3; k += 1) {
+      n = (firstHundred + k) * 100;
+      var dDate = addDays(start, n - 1);
+      var dDays = dayDiff(today, dDate);
+      if (isFinite(dDays) && dDays >= 0) {
+        cands.push({ key: 'day' + n, kind: 'day', emoji: '🎉', label: n + '일', date: dDate, daysUntil: dDays });
+      }
+    }
+    var b = dateFromKey(start);
+    if (b) {
+      var yrs = Math.max(1, (today.slice(0, 4) | 0) - b.getFullYear());
+      var added = 0, guard = 0;
+      while (added < 3 && guard < 100) {
+        var aDate = annivDateY(start, yrs);
+        var aDays = dayDiff(today, aDate);
+        if (isFinite(aDays) && aDays >= 0) {
+          cands.push({ key: 'year' + yrs, kind: 'year', emoji: '🎂', label: yrs === 1 ? '1주년' : yrs + '주년', date: aDate, daysUntil: aDays });
+          added += 1;
+        }
+        yrs += 1; guard += 1;
+      }
+    }
+    var taken = {};
+    for (var i = 0; i < (ddays || []).length; i += 1) {
+      if (ddays[i] && ddays[i].date) taken[ddays[i].date] = true;
+    }
+    cands.sort(function (x, y) {
+      if (x.daysUntil !== y.daysUntil) return x.daysUntil - y.daysUntil;
+      return x.kind === 'year' ? -1 : 1;
+    });
+    var out = [], seen = {};
+    for (i = 0; i < cands.length; i += 1) {
+      var c = cands[i];
+      if (taken[c.date] || seen[c.date]) continue;
+      seen[c.date] = true;
+      out.push(c);
+      if (out.length >= 2) break;
+    }
+    return out;
   }
 
   /* -------------------------- 분류 도우미 -------------------------- */
@@ -2979,6 +3089,7 @@ var CoupleCore = (function () {
     monthLabel: monthLabel, monthKey: monthKey, monthGrid: monthGrid, weekRanges: weekRanges, addMonths: addMonths,
     normalizeTime: normalizeTime, formatTime: formatTime, chunk: chunk,
     ddayInfo: ddayInfo, planDday: planDday, sortDdays: sortDdays, yearlyTarget: yearlyTarget, sinceCount: sinceCount,
+    annivAnchor: annivAnchor, annivDateY: annivDateY, annivSuggestions: annivSuggestions,
     category: category, placeCat: placeCat, personOf: personOf, revisitLabel: revisitLabel, whoLabel: whoLabel,
     eventEnd: eventEnd, eventCovers: eventCovers, eventIsRange: eventIsRange,
     filterEvents: filterEvents, sortEvents: sortEvents, groupEventsByDate: groupEventsByDate,
@@ -4602,6 +4713,22 @@ var App = (function () {
     var t = $('toast');
     if (!t) return;
     t.textContent = msg;
+    /* v1.1.21 · 하단 탭바·입력(저장) 바와 겹치지 않게 — 지금 보이는 막대(탭바·모달 저장 바) 높이를 재어 그 위 12px 로 띄운다.
+       (토스트는 pointer-events:none 이라 내용을 눌러도 가려지지 않는다.) */
+    var gap = 12, lift = 0;
+    try {
+      var tb = document.querySelector('.tabbar');
+      if (tb) {
+        var tr = tb.getBoundingClientRect();
+        if (tr.width > 0 && tr.height > 0 && tr.top < window.innerHeight) lift = Math.max(lift, window.innerHeight - tr.top);
+      }
+      var foot = document.querySelector('.modal:not([hidden]) .modal-foot');
+      if (foot) {
+        var fr = foot.getBoundingClientRect();
+        if (fr.height > 0 && fr.top < window.innerHeight) lift = Math.max(lift, window.innerHeight - fr.top);
+      }
+      t.style.bottom = lift > 0 ? (lift + gap) + 'px' : '';
+    } catch (e) { t.style.bottom = ''; }
     t.className = 'toast on';
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.className = 'toast'; }, 2600);
@@ -4934,6 +5061,40 @@ var App = (function () {
       dots.innerHTML = '';
     }
     track.onscroll = syncDdayIndex;
+    renderAnnivSuggest();
+  }
+  /* v1.1.21 · D-day 배너 아래 자동 기념일 제안 — '사귄 날' 기준 다가오는 100일·주년 1~2개를 1탭으로 등록 */
+  function annivSubHtml(it) {
+    if (it.daysUntil === 0) return '<b>바로 오늘 (D-DAY)</b>';
+    return esc(C.formatDotDate(it.date)) + ' · <b>D-' + it.daysUntil + '</b>';
+  }
+  function renderAnnivSuggest() {
+    var box = $('annivSuggest');
+    if (!box) return;
+    var list = state.ddays || [];
+    var items = C.annivSuggestions(list, today());
+    if (!items.length) {
+      if (!list.length) {
+        fill(box, '<div class="anniv-card anniv-guide">' +
+          '<div class="an-txt"><b>사귄 날</b>을 D-day로 등록하면 100일 · 200일 · 1주년을 자동으로 제안해 드려요.</div>' +
+          '<button class="an-add" type="button" data-act="add-saju"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><use href="#i-plus"/></svg>사귄 날 추가</button></div>');
+        box.hidden = false;
+      } else {
+        fill(box, '');
+        box.hidden = true;
+      }
+      return;
+    }
+    var rows = items.map(function (it, i) {
+      return '<div class="anniv-item" data-anniv-kind="' + esc(it.kind) + '" data-anniv-date="' + esc(it.date) + '">' +
+        '<span class="an-emoji" aria-hidden="true">' + esc(it.emoji) + '</span>' +
+        '<span class="an-txt"><span class="an-lbl">' + esc(it.label) + '</span>' +
+        '<span class="an-sub">' + annivSubHtml(it) + '</span></span>' +
+        '<button class="an-add" type="button" data-act="add-anniv" data-idx="' + i + '" aria-label="' + esc(it.label) + ' D-day 추가">' +
+        '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><use href="#i-plus"/></svg>추가</button></div>';
+    }).join('');
+    fill(box, '<div class="anniv-card"><div class="anniv-cap"><svg aria-hidden="true"><use href="#i-heart"/></svg>다가오는 기념일</div><div class="anniv-list">' + rows + '</div></div>');
+    box.hidden = false;
   }
   function syncDdayIndex() {
     var track = $('ddayTrack');
@@ -7221,19 +7382,21 @@ var App = (function () {
   function openDdayModal(opts) {
     var o = opts || {};
     var d = o.id ? find('ddays', o.id) : null;
+    var pre = o.prefill || {};
+    var v = d || pre;
     var emojis = ['💗', '✈️', '🎂', '🎉', '🏠', '👶', '🌸', '🎁'];
     var body = '<div class="field-row"><label for="fEmoji">아이콘</label><div style="display:flex;gap:7px">' +
-      '<input class="field" id="fEmoji" type="text" value="' + esc(d ? d.emoji : '💗') + '" maxlength="4" style="width:74px;text-align:center;font-size:18px">' +
+      '<input class="field" id="fEmoji" type="text" value="' + esc(v.emoji || '💗') + '" maxlength="4" style="width:74px;text-align:center;font-size:18px">' +
       '<div class="picker" style="flex:1">' + emojis.map(function (e2) {
         return '<button type="button" data-act="pick-emoji" data-val="' + e2 + '" style="width:36px;padding:0;justify-content:center">' + e2 + '</button>';
       }).join('') + '</div></div></div>' +
-      inputRow('이름', 'fLabel', d ? d.label : '', { placeholder: '예: 사귄 날, 겨울 여행, 자기 생일', maxlength: 24 }) +
-      inputRow('날짜', 'fDate', d ? d.date : today(), { type: 'date' }) +
-      '<div class="field-row"><label>세는 방식</label>' + picker('fMode', [{ value: 'until', label: '그날까지 (D-n)' }, { value: 'since', label: '그날부터 (1일째부터)' }], d ? d.mode : 'until') + '</div>' +
-      '<p class="hint">그날부터는 <b>시작일을 1일째</b>로 세요 — 시작일 당일 <b>D+1</b>, <b>100일</b>은 시작일 + 99일이에요.</p>' +
-      '<label class="check-row" style="border:0;padding:0"><span><span class="lbl">매년 반복</span><span class="sub">생일·기념일처럼 해마다 돌아오는 날</span></span><input type="checkbox" id="fRepeat" style="width:20px;height:20px;accent-color:#d97b90"' + (d && d.repeat === 'yearly' ? ' checked' : '') + '></label>' +
-      '<label class="check-row" style="border:0;padding:0"><span><span class="lbl">📌 맨 앞에 고정</span><span class="sub">배너에서 가장 먼저 보여요</span></span><input type="checkbox" id="fPinned" style="width:20px;height:20px;accent-color:#d97b90"' + (d && d.pinned ? ' checked' : '') + '></label>' +
-      inputRow('메모 (선택)', 'fNote', d ? d.note : '', { placeholder: '예: 숙소·기차 예약 완료', maxlength: 120 });
+      inputRow('이름', 'fLabel', v.label || '', { placeholder: '예: 사귄 날, 겨울 여행, 자기 생일', maxlength: 24 }) +
+      inputRow('날짜', 'fDate', v.date || today(), { type: 'date' }) +
+      '<div class="field-row"><label>세는 방식</label>' + picker('fMode', [{ value: 'until', label: '그날까지 (D-n)' }, { value: 'since', label: '그날부터 (1일째부터)' }], v.mode || 'until') + '</div>' +
+      '<p class="hint">그날부터는 <b>시작일을 1일째</b>로 세요 — 시작일 당일 <b>D+1</b>, <b>100일</b>은 시작일 + 99일이에요.<br>이름을 <b>사귄 날</b>로 하고 <b>그날부터</b>로 세면 100일 · 200일 · 1주년을 자동으로 제안해요.</p>' +
+      '<label class="check-row" style="border:0;padding:0"><span><span class="lbl">매년 반복</span><span class="sub">생일·기념일처럼 해마다 돌아오는 날</span></span><input type="checkbox" id="fRepeat" style="width:20px;height:20px;accent-color:#d97b90"' + (v.repeat === 'yearly' ? ' checked' : '') + '></label>' +
+      '<label class="check-row" style="border:0;padding:0"><span><span class="lbl">📌 맨 앞에 고정</span><span class="sub">배너에서 가장 먼저 보여요</span></span><input type="checkbox" id="fPinned" style="width:20px;height:20px;accent-color:#d97b90"' + (v.pinned ? ' checked' : '') + '></label>' +
+      inputRow('메모 (선택)', 'fNote', v.note || '', { placeholder: '예: 숙소·기차 예약 완료', maxlength: 120 });
     openModal('dday', {
       title: d ? 'D-day 수정' : 'D-day 추가',
       sub: '우리 둘의 기념일을 세어 봐요',
@@ -8076,6 +8239,17 @@ var App = (function () {
     'dday-prev': function () { scrollDday(-1); },
     'dday-next': function () { scrollDday(1); },
     'add-dday': function () { currentId = ''; openDdayModal({}); },
+    /* v1.1.21 · 자동 기념일 제안 — 1탭으로 D-day 등록(그날까지·반복 없음) */
+    'add-anniv': function (el) {
+      var items = C.annivSuggestions(state.ddays, today());
+      var it = items[Number(el.getAttribute('data-idx')) || 0];
+      if (!it) return;
+      var nd = { id: C.uid('dd'), emoji: it.emoji || '💗', label: it.label, date: it.date, mode: 'until', repeat: 'none', pinned: false, note: '', createdAt: nowIso(), updatedAt: nowIso() };
+      state.ddays.push(nd);
+      save(); renderDday(); renderCalendar();
+      toast(it.label + ' D-day를 추가했어요');
+    },
+    'add-saju': function () { currentId = ''; openDdayModal({ prefill: { emoji: '💗', label: '사귄 날', mode: 'since', repeat: 'yearly', date: today() } }); },
     'edit-dday': function (el) { currentId = el.getAttribute('data-id'); openDdayModal({ id: currentId }); },
     'del-dday': function (el) { confirmModal('D-day 삭제', '이 D-day를 지울까요?', '삭제', 'delete', el.getAttribute('data-id')); },
     'add-event': function (el) { currentId = ''; openEventModal({ date: el.getAttribute('data-date') }); },

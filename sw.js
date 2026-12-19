@@ -1,9 +1,12 @@
-/* 우리 둘 · 커플 다이어리 — 오프라인 우선 서비스 워커 (상대 경로 ./) */
-const CACHE = 'couple-diary-v1.1.20';
+/* 우리 둘 · 커플 다이어리 — 오프라인 우선 서비스 워커 (상대 경로 ./)
+   v1.1.21 — Pretendard Variable 자가호스팅: fonts/pretendard-variable.css 를 미리 받고,
+   woff2 조각은 화면에 나온 글자의 범위(unicode-range)만 브라우저가 요청할 때마다 아래 fetch 핸들러가 캐시한다. */
+const CACHE = 'couple-diary-v1.1.21';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './fonts/pretendard-variable.css',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
