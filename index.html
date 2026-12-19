@@ -1150,7 +1150,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.17';
+  var APP_VERSION = '1.1.18';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -4753,7 +4753,7 @@ var App = (function () {
   function itemTotal(s) {
     return C.LIST_KEYS.reduce(function (n, k) { return n + ((s && s[k]) || []).length; }, 0);
   }
-  /* 백업 권유 띠를 보여 줄 때인가 — 백업한 적이 없거나, 3일이 지났고 바뀐 내용이 있을 때. */
+  /* 백업 권유 띠를 보여 줄 때인가 — 백업한 적이 없거나, 30일(v1.1.18)이 지났고 바뀐 내용이 있을 때. */
   function backupNudgeState() {
     if (!state || !hasRealItem(state)) return null;
     var meta = readBackupMeta();
@@ -4763,7 +4763,7 @@ var App = (function () {
       return { kind: 'never', text: '아직 백업한 적이 없어요', sub: 'JSON으로 백업해 두면 폰을 바꾸거나 실수로 지워도 되살릴 수 있어요 · 지금 ' + itemTotal(state) + '건' };
     }
     var days = backupAgeDays(meta.at);
-    if (meta.sig !== sig && days >= 3) {
+    if (meta.sig !== sig && days >= 30) {
       return { kind: 'stale', days: days, text: '마지막 백업에서 ' + days + '일 지났고 바뀐 내용이 있어요', sub: '지금 기록 ' + itemTotal(state) + '건을 JSON으로 백업해 두세요' };
     }
     return null;
@@ -4784,7 +4784,7 @@ var App = (function () {
       el.innerHTML = '<span class="nb-txt"><b>📦 ' + esc(n.text) + '</b><span class="nb-sub">' + esc(n.sub) + '</span></span>' +
         '<button class="nb-btn primary" type="button" data-act="export">지금 백업</button>' +
         '<button class="nb-btn" type="button" data-act="import">복원</button>' +
-        '<button class="nb-btn" type="button" data-act="backup-snooze">3일 뒤</button>';
+        '<button class="nb-btn" type="button" data-act="backup-snooze">30일 뒤</button>';
     }
     updateStatusStack();
   }
@@ -4799,10 +4799,10 @@ var App = (function () {
   }
   function snoozeBackup() {
     var m = readBackupMeta();
-    m.snoozeUntil = Date.now() + 3 * 86400000;
+    m.snoozeUntil = Date.now() + 30 * 86400000;
     writeBackupMeta(m);
     renderBackupNudge();
-    toast('3일 뒤에 다시 알려 드릴게요');
+    toast('30일 뒤에 다시 알려 드릴게요');
   }
   /* 복원·비우기·예시 넣기 직전의 사본. 메모리에도 두어 저장 공간이 모자라도 이번 화면에서는 되돌릴 수 있다. */
   function getSnapshot() {
