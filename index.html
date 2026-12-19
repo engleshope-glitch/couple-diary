@@ -1150,7 +1150,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.18';
+  var APP_VERSION = '1.1.19';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -7012,7 +7012,7 @@ var App = (function () {
         (installPrompt ? '<button class="primary-btn sm" type="button" data-act="install" style="width:100%">＋ 홈 화면에 추가</button>' :
           '<p class="hint">폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 눌러 주세요. (Chrome·삼성 인터넷)</p>') + '</div>' +
 
-      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v' + esc(C.APP_VERSION) + ' · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진·동영상·GIF 는 Google Drive(연결은 서버가 자동 갱신), 나머지는 이 기기 + 둘의 서버에 저장됩니다.<br>사진 날짜는 EXIF 촬영 시각 → 파일 이름 날짜 → 올린 날 순으로 정해집니다.<br>뒤로가기는 크게 보기 → 창 → 월별 폴더 순으로 한 겹씩 닫힙니다.</p></div>';
+      '<div class="sheet-card"><h3>정보</h3><p class="hint">우리 둘 v' + esc(C.APP_VERSION) + ' · 저장 키 <b>' + C.STORE_KEY + '</b><br>사진·동영상·GIF 는 Google Drive(연결은 서버가 자동 갱신), 나머지는 이 기기 + 둘의 서버에 저장됩니다.<br>사진 날짜는 EXIF 촬영 시각 → 파일 이름 날짜 → 올린 날 순으로 정해집니다.<br>뒤로가기는 크게 보기 → 창 → 월별 폴더 순으로 한 겹씩 닫힙니다. 메인 화면에서는 뒤로가기를 두 번 누르면 종료됩니다(첫 번째에는 안내만).</p></div>';
     box.scrollTop = sc;
   }
   function refreshSyncUi(info) {
@@ -8476,7 +8476,9 @@ var App = (function () {
      · 앱(WebView): MainActivity.handleBack() 이 window.__handleCoupleBack() 을 부른다.
      · 브라우저·PWA: 겹이 열려 있는 동안 history 에 표시를 하나 두고(pushState), popstate 에서 한 겹 닫는다.
        앱 안에서는 네이티브가 뒤로가기를 맡으므로 history 표시를 두지 않는다(이중 처리 방지). */
-  var backNav = { pushed: false, skip: 0 };
+  var backNav = { pushed: false, skip: 0, guard: false, armed: false, exitTimer: null };
+  var EXIT_GUARD_MS = 2000;
+  var EXIT_GUARD_TOAST = '한 번 더 뒤로가기를 누르면 종료됩니다';
 
   function backNative() {
     try { return !!(window.CoupleAndroid || window.CoupleDroid); } catch (e) { return false; }
@@ -8502,32 +8504,85 @@ var App = (function () {
     }
     return false;
   }
+  /* v1.1.19 · 뒤로가기 2번 종료 가드 — 메인 화면에서 뒤로가기 한 번으로 실수로 닫히지 않게
+       ① 페이지 로드(그리고 첫 터치·클릭·키 입력) 때 가드 히스토리 { __backExitGuard: 1 } 를 하나 쌓는다.
+       ② 메인 화면 첫 뒤로가기 → 토스트 안내, 2초 동안 armed (가드를 다시 세우지 않음).
+       ③ 2초 안에 한 번 더 뒤로가기 → 막지 않고 브라우저 기본 뒤로가기로 페이지를 벗어난다.
+       ④ 2초가 지나면 armed=false, 가드를 다시 세운다.
+       ⑤ 열린 겹(라이트박스·창·설정·검색·달 폴더)이 있으면 종료 대신 한 겹만 닫고 가드를 다시 세운다. */
+  function exitGuardPush() {
+    if (backNative() || backNav.guard) return;
+    try {
+      history.pushState({ __backExitGuard: 1 }, '');
+      backNav.guard = true;
+    } catch (e) {}
+  }
+  function exitGuardDisarm() {
+    if (backNav.exitTimer) { clearTimeout(backNav.exitTimer); backNav.exitTimer = null; }
+    backNav.armed = false;
+  }
+  /* 사용자 입력·창 열기 때 — 가드가 없으면 세운다(Android Chrome history 조작 차단 대비) */
+  function exitGuardEnsure() {
+    if (backNative()) return;
+    if (backNav.guard && !backNav.armed) return;
+    if (backNav.armed) exitGuardDisarm();
+    exitGuardPush();
+  }
+  function exitGuardArm() {
+    exitGuardDisarm();
+    backNav.armed = true;
+    toast(EXIT_GUARD_TOAST);
+    backNav.exitTimer = setTimeout(function () {
+      backNav.exitTimer = null;
+      backNav.armed = false;
+      exitGuardPush();
+    }, EXIT_GUARD_MS);
+  }
   /* 겹의 열림·닫힘에 맞춰 브라우저 history 표시를 하나 유지한다 */
   function backSync() {
     if (!window.history || !window.history.pushState || backNative()) return;
     var open = backCanStep();
     try {
-      if (open && !backNav.pushed) {
-        backNav.pushed = true;
-        history.pushState({ coupleBack: 1 }, '');
-      } else if (!open && backNav.pushed) {
+      if (open) {
+        if (backNav.armed) exitGuardDisarm();
+        if (!backNav.guard) { history.pushState({ __backExitGuard: 1 }, ''); backNav.guard = true; }
+        if (!backNav.pushed) {
+          backNav.pushed = true;
+          history.pushState({ coupleBack: 1 }, '');
+        }
+      } else if (backNav.pushed) {
         /* 화면에서 직접 닫았으면 우리가 둔 표시도 함께 걷어 낸다(뒤로가기 한 번을 낭비하지 않게) */
         backNav.pushed = false;
         backNav.skip += 1;
         history.back();
+      } else if (!backNav.guard && !backNav.armed) {
+        exitGuardPush();
       }
     } catch (e) {}
   }
-  /* 브라우저·PWA 뒤로가기 — popstate 한 번에 한 겹 */
+  /* 브라우저·PWA 뒤로가기 — popstate 한 번에 한 겹, 메인 화면은 2번 눌러 종료 */
   function onBackPop() {
     if (backNative()) return;
     if (backNav.skip > 0) { backNav.skip -= 1; backNav.pushed = false; return; }
-    backNav.pushed = false;
-    if (backStep()) backSync();
+    if (backNav.pushed || backCanStep()) {
+      backNav.pushed = false;
+      if (backStep()) backSync();
+      return;
+    }
+    /* 열린 겹 없이 가드에서 빠져나온 뒤로가기 */
+    if (backNav.armed) {
+      /* 두 번째 뒤로가기 — 막지 않고 브라우저 기본 뒤로가기(종료)에 맡긴다 */
+      exitGuardDisarm();
+      return;
+    }
+    if (backNav.guard) backNav.guard = false;
+    exitGuardArm();
   }
   function bindBack() {
     if (!window.addEventListener) return;
     window.addEventListener('popstate', onBackPop);
+    document.addEventListener('pointerdown', exitGuardEnsure, true);
+    document.addEventListener('keydown', exitGuardEnsure, true);
   }
   /* 앱 브리지(assets/android/bridge.js)·QA 가 부르는 진입점 — 앱에서는 이 함수가 뒤로가기를 처리한다. */
   window.__coupleBackStep = function () { try { return backStep(); } catch (e) { return false; } };
@@ -8726,6 +8781,7 @@ var App = (function () {
     ui.ddayIndex = 0;
     applyTheme();
     bind();
+    exitGuardEnsure();
     renderAll();
     renderBackupNudge();
     setupSync();
@@ -8899,6 +8955,8 @@ var App = (function () {
           canStep: backCanStep(),
           pushed: !!backNav.pushed,
           skip: backNav.skip,
+          guard: !!backNav.guard,
+          armed: !!backNav.armed,
           native: backNative(),
           depth: (window.history && history.length) || 0,
           state: (window.history && window.history.state) || null
