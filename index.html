@@ -214,6 +214,8 @@ mark{background:color-mix(in srgb,var(--butter) 80%,transparent);color:inherit;b
 /* ---------- chips / buttons / fields ---------- */
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;-webkit-overflow-scrolling:touch}
 #wishChips,#reviewChips,#photoChips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+/* v1.1.20 · 위시 필터 칩(전체 · 가고 싶어요 · 다녀왔어요) 아래 여백 — 바로 아래 위시 카드와 2px 로 붙어 있던 것을 넉넉하게(줄 안쪽 padding-bottom 2px + margin-bottom 14px = 16px 기준선). */
+#wishChips{margin-bottom:14px}
 /* v1.1.2 · 일정 분류 줄은 일정수첩 v1.28 처럼 **한 줄**로 두고, 넘치면 끌어서(드래그) 넘긴다.
    위아래 여백을 3px 로 같게 두어 위(머리)·아래(요일 줄)와의 간격이 한쪽으로 붙지 않게 한다. */
 #catChips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:8px;padding:3px 0;margin:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab}
@@ -1150,7 +1152,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.19';
+  var APP_VERSION = '1.1.20';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
