@@ -802,8 +802,82 @@ details.adv[open] summary:after{content:"▴"}
 .install-bar span{flex:1;min-width:0}
 .install-bar button{flex:none}
 
+/* ---------- v1.1.23 · 공용 지출 ---------- */
+.exp-paper{
+  background-color:var(--card);
+  background-image:
+    linear-gradient(color-mix(in srgb,var(--line) 55%,transparent) 1px,transparent 1px),
+    linear-gradient(90deg,color-mix(in srgb,var(--line) 55%,transparent) 1px,transparent 1px);
+  background-size:20px 20px;
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;min-width:0;
+}
+.exp-paper + .card{margin-top:12px}
+.exp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.exp-monthnav{display:flex;align-items:center;gap:0;min-width:0}
+.exp-monthnav .cal-nav{width:30px;height:30px;font-size:18px}
+.exp-month{font-size:15px;font-weight:850;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 2px}
+.exp-today{flex:none;height:28px;padding:0 9px;border-radius:9px;border:1px solid var(--line-2);background:var(--card);color:var(--ink-2);font-size:11px;font-weight:800;white-space:nowrap}
+.exp-today:active{transform:scale(.95)}
+.exp-stamp{flex:none;border:1.5px dashed var(--rose-deep);color:var(--rose-deep);border-radius:8px;font-size:10.5px;font-weight:850;padding:2px 6px;transform:rotate(-3deg);white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:auto}
+.exp-rule{height:1px;background:var(--line);margin:10px 0}
+.exp-total-cap{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.02em}
+.exp-total{font-size:clamp(25px,7.6vw,27px);font-weight:850;letter-spacing:-.03em;line-height:1.22;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.exp-total-sub{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.45}
+.exp-paid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.exp-paid-col{min-width:0;background:color-mix(in srgb,var(--card-2) 72%,transparent);border-radius:12px;padding:9px 10px}
+.exp-paid-name{font-size:11.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-paid-amt{font-size:15px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-settle{display:flex;align-items:center;gap:6px;background:var(--rose-soft);border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:800;color:var(--rose-deep);line-height:1.45;min-width:0;word-break:keep-all}
+.exp-settle.muted{background:color-mix(in srgb,var(--card-2) 75%,transparent);color:var(--ink-2);font-weight:700}
+.exp-settle .em{flex:none}
+.exp-settle b{font-weight:850;font-variant-numeric:tabular-nums}
+.exp-note{display:flex;gap:6px;font-size:11px;color:var(--muted);line-height:1.5;padding:12px 2px 0;margin:0}
+.exp-note .em{flex:none}
+.exp-form{display:flex;flex-direction:column;gap:8px}
+.exp-form-row{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:8px}
+.exp-amount{text-align:right;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding-right:12px}
+.exp-amount::placeholder{font-weight:700;letter-spacing:0}
+.exp-cat-chips{flex-wrap:nowrap;overflow-x:auto;margin:0}
+.exp-field-label{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.01em;margin-bottom:4px;display:block}
+.exp-two{display:grid;grid-template-columns:1fr;gap:8px;min-width:0}
+.exp-two > div{min-width:0}
+.exp-seg{display:flex;gap:4px;padding:3px;background:var(--card-2);border:1px solid var(--line);border-radius:13px;margin:0}
+.exp-seg button{flex:1;min-width:0;height:34px;border-radius:10px;font-size:12px;font-weight:800;color:var(--muted);display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 4px;transition:background .16s,color .16s}
+.exp-seg button.on{background:var(--card);color:var(--rose-deep);box-shadow:var(--shadow-sm)}
+.exp-form-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.exp-form-foot .primary-btn{height:44px;padding:0 18px}
+.exp-form-foot input[type="date"].field{height:44px;min-width:0}
+.exp-hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.exp-list{display:flex;flex-direction:column;gap:2px}
+.exp-item{display:flex;align-items:stretch;gap:2px;border-radius:14px;min-width:0}
+.exp-item-main{flex:1;min-width:0;display:grid;grid-template-columns:40px 26px minmax(0,1fr) auto;align-items:center;gap:4px;text-align:left;padding:9px 4px 9px 2px;border-radius:12px}
+.exp-item-main:active{background:var(--card-2)}
+.exp-date{font-size:11px;font-weight:750;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp-emo{font-size:16px;text-align:center;line-height:1}
+.exp-body{min-width:0;display:flex;flex-direction:column;gap:1px}
+.exp-title{font-size:13.5px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-meta{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.exp-amt{font-size:13.5px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap;padding-left:4px}
+.exp-del{flex:none;width:36px;display:grid;place-items:center;color:var(--muted);border-radius:12px}
+.exp-del svg{width:16px;height:16px}
+.exp-del:active{background:var(--card-2);color:var(--danger)}
+.exp-blank{padding:14px 4px;text-align:center;font-size:12px;color:var(--muted);line-height:1.5}
+.exp-trend-cap{font-size:11px;font-weight:650;color:var(--muted);margin-left:2px}
+.exp-trend{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;height:128px;align-items:stretch;margin-top:10px}
+.exp-bar-col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;height:100%}
+.exp-bar-val{font-size:9.5px;font-weight:800;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;height:13px;line-height:13px;max-width:100%;overflow:hidden}
+.exp-bar-track{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+.exp-bar{width:100%;max-width:34px;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--rose) 55%,var(--card-2))}
+.exp-bar.on{background:linear-gradient(180deg,var(--rose),var(--rose-deep))}
+.exp-bar-lbl{font-size:10px;font-weight:750;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.exp-bar-col.on .exp-bar-lbl,.exp-bar-col.on .exp-bar-val{color:var(--rose-deep)}
+
 /* ---------- responsive ---------- */
 @media(min-width:620px){
+  .exp-two{grid-template-columns:1fr 1fr;gap:10px}
+  .exp-form-row{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
+  .exp-paid-col{padding:11px 12px}
+  .exp-trend{height:150px}
   .wish-grid{grid-template-columns:1fr 1fr}
   .rv-grid{grid-template-columns:1fr 1fr}
   .memo-grid{grid-template-columns:1fr 1fr}
@@ -826,6 +900,10 @@ details.adv[open] summary:after{content:"▴"}
   .tabbar{display:none}
   .app-main{padding-bottom:40px}
   .card{padding:20px}
+  .exp-paper{padding:20px}
+  .exp-paid{max-width:560px}
+  .exp-settle{max-width:560px}
+  .exp-trend{max-width:560px}
   .dday-card{padding:20px}
   .pc-tabs{display:flex;gap:4px;max-width:1080px;margin:0 auto;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}
   .pc-tabs::-webkit-scrollbar{display:none}
@@ -917,6 +995,7 @@ details.adv[open] summary:after{content:"▴"}
 /* v1.1.14 · 손가락 터치 영역을 넉넉하게(모바일·앱) */
 @media(pointer:coarse){
   .icon-btn{width:44px;height:44px}
+  .exp-del{width:44px}
   .icon-btn.sm{width:36px;height:36px}
   .mini-btn{width:32px;height:32px}
   .heart-ctl .hb-btn{width:31px;height:31px}
@@ -959,6 +1038,7 @@ details.adv[open] summary:after{content:"▴"}
   <symbol id="i-tab-review" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.6s6.4-5.6 6.4-10.4a6.4 6.4 0 0 0-12.8 0c0 4.8 6.4 10.4 6.4 10.4z"/><circle cx="12" cy="10.2" r="2.3"/></symbol>
   <symbol id="i-tab-photos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6A3 3 0 0 1 7 5.6h1.4l1.2-2h4.8l1.2 2H17a3 3 0 0 1 3 3v8.4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><circle cx="12" cy="12.9" r="3.2"/></symbol>
   <symbol id="i-tab-memo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 5.8A2.8 2.8 0 0 1 8 3h8a2.8 2.8 0 0 1 2.8 2.8v12.4A2.8 2.8 0 0 1 16 21H8a2.8 2.8 0 0 1-2.8-2.8z"/><path d="M8.6 8.2h6.8M8.6 11.8h6.8M8.6 15.4h3.8"/></symbol>
+  <symbol id="i-tab-expense" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.8" width="16.8" height="12.8" rx="3.2"/><path d="M3.8 9.8h16.4"/><path d="M7.6 14.6h3.2M14.6 14.6h1.6"/></symbol>
 </svg>
 
 <div class="topbar">
@@ -982,6 +1062,7 @@ details.adv[open] summary:after{content:"▴"}
     <button class="pc-tab" type="button" data-act="tab" data-tab="review"><svg aria-hidden="true"><use href="#i-tab-review"/></svg>장소 리뷰</button>
     <button class="pc-tab" type="button" data-act="tab" data-tab="photos"><svg aria-hidden="true"><use href="#i-tab-photos"/></svg>사진</button>
     <button class="pc-tab" type="button" data-act="tab" data-tab="memo"><svg aria-hidden="true"><use href="#i-tab-memo"/></svg>메모</button>
+    <button class="pc-tab" type="button" data-act="tab" data-tab="expense"><svg aria-hidden="true"><use href="#i-tab-expense"/></svg>공용 지출</button>
   </nav>
 </div>
 
@@ -1132,6 +1213,62 @@ details.adv[open] summary:after{content:"▴"}
     </div>
     <div class="memo-grid" id="memoList"></div>
   </section>
+
+  <!-- v1.1.23 · 공용 지출 — 월간 마감 카드 + 빠른 입력 + 이번 달 목록 + 월별 추이 -->
+  <section class="view" data-view="expense" aria-label="공용 지출">
+    <div class="exp-paper" id="expCard"></div>
+    <div class="card exp-form-card">
+      <div class="section-head" style="margin-bottom:10px">
+        <div>
+          <div class="card-t"><span class="em">💸</span> 빠른 지출 입력</div>
+          <div class="card-sub">둘이 같이 쓴 돈을 바로 적어 둬요</div>
+        </div>
+      </div>
+      <form class="exp-form" id="expenseForm" autocomplete="off">
+        <div class="exp-form-row">
+          <input class="field exp-amount" id="expAmount" type="text" inputmode="numeric" placeholder="₩ 금액" maxlength="10" aria-label="금액">
+          <input class="field" id="expTitle" type="text" placeholder="항목명 (예: 저녁 파스타)" maxlength="40" aria-label="항목명">
+        </div>
+        <div>
+          <span class="exp-field-label">카테고리</span>
+          <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
+          <input type="hidden" id="expCat" value="food">
+        </div>
+        <div class="exp-two">
+          <div>
+            <span class="exp-field-label">낸 사람</span>
+            <div class="exp-seg" id="expPayerChips" role="group" aria-label="낸 사람"></div>
+            <input type="hidden" id="expPayer" value="">
+          </div>
+          <div>
+            <span class="exp-field-label">정산</span>
+            <div class="exp-seg" id="expSplitChips" role="group" aria-label="정산 방식"></div>
+            <input type="hidden" id="expSplit" value="half">
+          </div>
+        </div>
+        <div class="exp-form-foot">
+          <input class="field" id="expDate" type="date" aria-label="날짜">
+          <button class="primary-btn" type="submit">＋ 기록</button>
+        </div>
+        <input class="field" id="expMemo" type="text" placeholder="메모 (선택)" maxlength="120" aria-label="메모">
+        <p class="exp-hint">반반 = 절반씩(홀수 1원은 낸 사람 부담) · 전액 상대 = 상대가 전액 부담 · 정산 제외 = 총액에만 포함</p>
+      </form>
+    </div>
+    <div class="card exp-list-card">
+      <div class="section-head">
+        <div>
+          <div class="card-t" id="expListTitle">이번 달 지출</div>
+          <div class="card-sub" id="expListSub"></div>
+        </div>
+      </div>
+      <ul class="exp-list" id="expList"></ul>
+    </div>
+    <div class="card exp-trend-card">
+      <div class="card-t"><span class="em">📊</span> 월별 추이 <span class="exp-trend-cap">최근 6개월</span></div>
+      <div id="expTrend"></div>
+    </div>
+    <p class="exp-note"><span class="em">💡</span><span>두 기기 모두 이 버전을 한 번 연 뒤 기록해 주세요. 예전 버전이 열려 있으면 새 탭의 지출이 지워질 수 있어요.</span></p>
+  </section>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="화면 전환">
@@ -1140,6 +1277,7 @@ details.adv[open] summary:after{content:"▴"}
   <button type="button" data-act="tab" data-tab="review"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-review"/></svg></span><span>장소 리뷰</span></button>
   <button type="button" data-act="tab" data-tab="photos"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-photos"/></svg></span><span>사진</span></button>
   <button type="button" data-act="tab" data-tab="memo"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-memo"/></svg></span><span>메모</span></button>
+  <button type="button" data-act="tab" data-tab="expense"><span class="tb-ic" aria-hidden="true"><svg><use href="#i-tab-expense"/></svg></span><span>공용 지출</span></button>
 </nav>
 
 <input type="file" id="photoFile" accept="image/*,video/*" multiple hidden>
@@ -1220,7 +1358,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.22';
+  var APP_VERSION = '1.1.23';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1302,7 +1440,22 @@ var CoupleCore = (function () {
   var NOTE_COLORS = ['peach', 'lavender', 'mint', 'butter'];
   var THEMES = ['auto', 'light', 'dark'];
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-  var LIST_KEYS = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos'];
+  /* v1.1.23 · 공용 지출 — 카테고리 6종 고정 · 정산 3옵션(반반 / 전액 상대 / 정산 제외).
+     색은 기존 CAT_PALETTE id 를 그대로 쓴다(새 hex 색 0). */
+  var EXPENSE_CATS = [
+    { key: 'food', label: '식비', emoji: '🍽️', color: 'coral' },
+    { key: 'cafe', label: '카페·간식', emoji: '☕', color: 'amber' },
+    { key: 'date', label: '데이트', emoji: '💑', color: 'rose' },
+    { key: 'trip', label: '여행', emoji: '✈️', color: 'teal' },
+    { key: 'gift', label: '선물', emoji: '🎁', color: 'violet' },
+    { key: 'etc', label: '기타', emoji: '📦', color: 'slate' }
+  ];
+  var EXPENSE_SPLITS = [
+    { key: 'half', label: '반반', hint: '절반씩 나눠요 · 홀수 1원은 낸 사람이 부담' },
+    { key: 'other', label: '전액 상대', hint: '상대가 전액 부담해요 · 낸 사람이 상대에게 전액 받아요' },
+    { key: 'exclude', label: '정산 제외', hint: '총액에는 넣고 정산에서는 빼요' }
+  ];
+  var LIST_KEYS = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos', 'expenses'];
   var TOMB_DAYS = 60;
 
   var seq = 0;
@@ -1430,6 +1583,85 @@ var CoupleCore = (function () {
     var out = [];
     for (var i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
     return out;
+  }
+
+  /* ---------------------------- 공용 지출 (v1.1.23) ---------------------------- */
+  function expenseCat(key) {
+    for (var i = 0; i < EXPENSE_CATS.length; i += 1) if (EXPENSE_CATS[i].key === key) return EXPENSE_CATS[i];
+    return EXPENSE_CATS[EXPENSE_CATS.length - 1];
+  }
+  function expenseSplit(key) {
+    for (var i = 0; i < EXPENSE_SPLITS.length; i += 1) if (EXPENSE_SPLITS[i].key === key) return EXPENSE_SPLITS[i];
+    return EXPENSE_SPLITS[0];
+  }
+  function expenseMonthOf(e) { return String((e && e.date) || '').slice(0, 7); }
+  /* A(나) 기준 정산 금액 — 양수 = B(상대)가 A에게 보내야 할 돈 · 음수 = A가 B에게 보내야 할 돈.
+     half: 반반(홀수 1원은 낸 사람 부담, floor) · other: 상대가 전액 부담 · exclude: 정산에서 뺌(0) */
+  function expenseDelta(e) {
+    if (!e) return 0;
+    var amt = Math.max(0, Math.round(num(e.amount, 0)));
+    var isA = e.payer !== 'b';
+    if (e.split === 'exclude') return 0;
+    if (e.split === 'other') return isA ? amt : -amt;
+    var half = Math.floor(amt / 2);
+    return isA ? half : -half;
+  }
+  /* 한 달(YYYY-MM) 합계 — total 에는 정산 제외도 포함, netA 는 항목별 delta 합 */
+  function sumMonth(list, ym) {
+    var out = { ym: String(ym || ''), total: 0, paidA: 0, paidB: 0, netA: 0, count: 0, byCat: {}, burdenA: 0, burdenB: 0 };
+    arr(list).forEach(function (e) {
+      if (!e || expenseMonthOf(e) !== out.ym) return;
+      var amt = Math.max(0, Math.round(num(e.amount, 0)));
+      out.count += 1;
+      out.total += amt;
+      if (e.payer === 'b') out.paidB += amt; else out.paidA += amt;
+      out.netA += expenseDelta(e);
+      var ck = expenseCat(e.cat).key;
+      out.byCat[ck] = (out.byCat[ck] || 0) + amt;
+    });
+    out.burdenA = out.paidA - out.netA;
+    out.burdenB = out.paidB + out.netA;
+    return out;
+  }
+  /* 최근 n개월(맡은 달 ym 기준) 합계 — 오래된→최신, 없는 달은 total 0 */
+  function monthTrend(list, ym, n) {
+    var count = Math.max(1, Math.round(num(n, 6)));
+    var y = +String(ym || '').slice(0, 4), m0 = +String(ym || '').slice(5, 7) - 1;
+    if (!(y > 1970) || !(m0 >= 0 && m0 < 12)) { var tk = todayKey(); y = +tk.slice(0, 4); m0 = +tk.slice(5, 7) - 1; }
+    var out = [];
+    for (var i = count - 1; i >= 0; i -= 1) {
+      var mm = addMonths(y, m0, -i);
+      var key = monthKey(mm.y, mm.m0);
+      out.push({ ym: key, total: sumMonth(list, key).total });
+    }
+    return out;
+  }
+  /* 이번 달 지출 목록 — 날짜 내림차순, 같은 날은 나중에 적은 것부터 */
+  function sortExpenses(list) {
+    return arr(list).slice().sort(function (a, b) {
+      var da = String((a && a.date) || ''), db = String((b && b.date) || '');
+      if (da !== db) return da < db ? 1 : -1;
+      var ta = String((a && (a.createdAt || a.updatedAt)) || ''), tb = String((b && (b.createdAt || b.updatedAt)) || '');
+      if (ta !== tb) return ta < tb ? 1 : -1;
+      var ia = String((a && a.id) || ''), ib = String((b && b.id) || '');
+      return ia < ib ? 1 : (ia > ib ? -1 : 0);
+    });
+  }
+  function formatWon(n) {
+    var v = Math.round(num(n, 0));
+    var neg = v < 0; if (neg) v = -v;
+    var s = String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + s;
+  }
+  function formatKrw(n) { return '₩ ' + formatWon(n); }
+  /* 금액 입력(문자열) — 숫자만 남기고 숫자로, 0 ~ 99,999,999 밖은 잘라 낸다 */
+  function parseAmount(v) {
+    var digits = String(v == null ? '' : v).replace(/[^\d]/g, '');
+    if (!digits) return 0;
+    var n = parseInt(digits, 10);
+    if (!isFinite(n) || n < 0) return 0;
+    if (n > 99999999) n = 99999999;
+    return n;
   }
 
   /* ---------------------------- D-day ---------------------------- */
@@ -2305,7 +2537,8 @@ var CoupleCore = (function () {
     ['wishes', '위시', function (w) { return w.title || ''; }],
     ['reviews', '리뷰', function (r) { return r.title || ''; }],
     ['notes', '메모', function (n) { return n.title || ''; }],
-    ['photos', '사진', function (p) { return p.name || ''; }]
+    ['photos', '사진', function (p) { return p.name || ''; }],
+    ['expenses', '지출', function (e) { return e.title || ''; }]
   ];
   /** 이 기기만의 설정(테마·나·완료 숨김)은 상대 알림에서 뺀다. */
   function settingsForDiff(s) {
@@ -2546,6 +2779,32 @@ var CoupleCore = (function () {
       });
     });
 
+    /* v1.1.23 · 공용 지출 — 날짜 없음·금액 0 이하 항목은 버린다(달력·할일과 같은 규칙). */
+    var expenses = [];
+    var meKey = settings && settings.me === 'b' ? 'b' : 'a';
+    arr(src.expenses).forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      var eDate = parseDateKey(e.date);
+      if (!eDate) return;
+      var amount = Math.round(num(e.amount, 0));
+      if (!(amount > 0)) return;
+      if (amount > 99999999) amount = 99999999;
+      var catKey = expenseCat(clean(e.cat, 20)).key;
+      var st = stamp(e, now);
+      expenses.push({
+        id: idOf(e.id, 'ex'),
+        date: eDate,
+        amount: amount,
+        title: clean(e.title, 40) || expenseCat(catKey).label,
+        cat: catKey,
+        payer: oneOf(e.payer, ['a', 'b'], meKey),
+        split: oneOf(e.split, ['half', 'other', 'exclude'], 'half'),
+        memo: clean(e.memo, 120),
+        createdAt: st.createdAt,
+        updatedAt: st.updatedAt
+      });
+    });
+
     var tombstones = {};
     var tsrc = src.tombstones && typeof src.tombstones === 'object' ? src.tombstones : {};
     var cutoff = addDays(todayKey(), -TOMB_DAYS) || '1970-01-01';
@@ -2574,6 +2833,7 @@ var CoupleCore = (function () {
       reviews: reviews,
       notes: notes,
       photos: dedupePhotos(photos),
+      expenses: expenses,
       tombstones: tombstones
     };
   }
@@ -2631,7 +2891,12 @@ var CoupleCore = (function () {
         { id: 'nt-sample-3', title: '다음 데이트 아이디어', body: '근교 드라이브 + 국밥\n영화 보고 늦은 저녁', color: 'mint' },
         { id: 'nt-sample-4', title: '', body: '생일 케이크는 작은 걸로, 초는 숫자로', color: 'peach' }
       ],
-      photos: []
+      photos: [],
+      expenses: [
+        { id: 'ex-sample-1', date: addDays(t, -1), amount: 48500, title: '저녁 파스타', cat: 'food', payer: 'a', split: 'half', memo: '수원 데이트' },
+        { id: 'ex-sample-2', date: addDays(t, -2), amount: 12500, title: '카페', cat: 'cafe', payer: 'b', split: 'half' },
+        { id: 'ex-sample-3', date: addDays(t, -4), amount: 35000, title: '겨울 여행 숙소 예약금', cat: 'trip', payer: 'a', split: 'half' }
+      ]
     });
   }
 
@@ -2997,7 +3262,7 @@ var CoupleCore = (function () {
     function indent(text) { return String(text || '').replace(/\n/g, '\n    '); }
     lines.push('💑 우리 둘 기록');
     lines.push('내보낸 날: ' + todayK + ' (' + WEEKDAYS[dowIndex(todayK)] + '요일)');
-    lines.push('D-day ' + s.ddays.length + ' · 일정 ' + s.events.length + ' · 할일 ' + s.todos.length + ' · 위시 ' + s.wishes.length + ' · 리뷰 ' + s.reviews.length + ' · 메모 ' + s.notes.length + ' · 사진 ' + s.photos.length);
+    lines.push('D-day ' + s.ddays.length + ' · 일정 ' + s.events.length + ' · 할일 ' + s.todos.length + ' · 위시 ' + s.wishes.length + ' · 리뷰 ' + s.reviews.length + ' · 메모 ' + s.notes.length + ' · 사진 ' + s.photos.length + ' · 지출 ' + s.expenses.length);
     lines.push('============================================================');
     lines.push('');
     lines.push('【 D-DAY 】');
@@ -3055,6 +3320,31 @@ var CoupleCore = (function () {
       if (n.body) lines.push('    ' + indent(n.body));
     });
     lines.push('');
+    lines.push('【 공용 지출 】');
+    if (!s.expenses.length) lines.push('(없음)');
+    else {
+      var eList = sortExpenses(s.expenses);
+      var eTotal = eList.reduce(function (n, e) { return n + e.amount; }, 0);
+      lines.push('전체 합계 ' + formatKrw(eTotal) + ' · ' + eList.length + '건');
+      var lastYm = '';
+      eList.forEach(function (e) {
+        var ym = expenseMonthOf(e);
+        if (ym !== lastYm) {
+          lastYm = ym;
+          var sm = sumMonth(s.expenses, ym);
+          var settle = '';
+          if (sm.netA > 0) settle = ' · ' + (s.settings.personB || '상대') + ' → ' + (s.settings.personA || '나') + ' ' + formatKrw(sm.netA);
+          else if (sm.netA < 0) settle = ' · ' + (s.settings.personA || '나') + ' → ' + (s.settings.personB || '상대') + ' ' + formatKrw(-sm.netA);
+          lines.push('· ' + ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월 — 합계 ' + formatKrw(sm.total) + settle);
+        }
+        var ec = expenseCat(e.cat);
+        var sp = expenseSplit(e.split);
+        var payerName = e.payer === 'b' ? (s.settings.personB || '상대') : (s.settings.personA || '나');
+        lines.push('- ' + e.date + ' · ' + ec.emoji + ' ' + e.title + ' [' + ec.label + ' · ' + payerName + ' · ' + sp.label + '] ' + formatKrw(e.amount));
+        if (e.memo) lines.push('    ' + indent(e.memo));
+      });
+    }
+    lines.push('');
     lines.push('【 사진 목록 】');
     if (!s.photos.length) lines.push('(없음)');
     sortPhotos(s.photos).forEach(function (p) {
@@ -3090,7 +3380,7 @@ var CoupleCore = (function () {
     catch (e) { return { ok: false, error: 'JSON 형식이 아니에요.', data: null }; }
     if (!raw || typeof raw !== 'object') return { ok: false, error: '내용이 비어 있어요.', data: null };
     var body = raw.data && typeof raw.data === 'object' ? raw.data : raw;
-    var keys = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos'];
+    var keys = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos', 'expenses'];
     var found = keys.some(function (k) { return Array.isArray(body[k]); });
     if (!found) return { ok: false, error: '커플 앱 백업 파일이 아니에요.', data: null };
     var data = normalizeData(body);
@@ -3143,7 +3433,12 @@ var CoupleCore = (function () {
     diffChanges: diffChanges, summarizeChanges: summarizeChanges,
     searchAll: searchAll, searchMonths: searchMonths, choseong: choseong,
     exportPayload: exportPayload, exportText: exportText, exportPhotoCsv: exportPhotoCsv,
-    dataSignature: dataSignature, parseImport: parseImport
+    dataSignature: dataSignature, parseImport: parseImport,
+    /* v1.1.23 · 공용 지출 — 카테고리·정산 규칙·월 합계·추이 */
+    EXPENSE_CATS: EXPENSE_CATS, EXPENSE_SPLITS: EXPENSE_SPLITS,
+    expenseCat: expenseCat, expenseSplit: expenseSplit, expenseMonthOf: expenseMonthOf, expenseDelta: expenseDelta,
+    sumMonth: sumMonth, monthTrend: monthTrend, sortExpenses: sortExpenses,
+    formatWon: formatWon, formatKrw: formatKrw, parseAmount: parseAmount
   };
 })();
 
@@ -4701,6 +4996,8 @@ var App = (function () {
     /* v1.1.12 · 사진 보기 — 'month'(월별 폴더) | 'day'(전체 날짜별), photoMonth 는 열린 월(YYYY-MM) */
     photoView: 'month',
     photoMonth: '',
+    /* v1.1.23 · 공용 지출 — 보고 있는 달(YYYY-MM). 빈 값이면 이번 달 */
+    expYm: '',
     search: '',
     searchType: 'all',
     /* v1.1.14 · 전체 검색 기간 필터(YYYY-MM) — 빈 값이면 전체 기간 */
@@ -5026,7 +5323,7 @@ var App = (function () {
   }
 
   /* ------------------------------ 탭 ------------------------------ */
-  var TABS = ['calendar', 'todo', 'review', 'photos', 'memo'];
+  var TABS = ['calendar', 'todo', 'review', 'photos', 'memo', 'expense'];
   function setTab(tab) {
     if (TABS.indexOf(tab) < 0) return;
     var changed = ui.tab !== tab;
@@ -7784,6 +8081,31 @@ var App = (function () {
       save(); closeModal(); renderNotes();
       return;
     }
+    if (modalKind === 'expense') {
+      var eAmount = C.parseAmount(val('fAmount'));
+      if (!(eAmount > 0)) return errFocus('fAmount', '금액을 넣어 주세요');
+      var eDate = C.parseDateKey(val('fDate')) || today();
+      var eCat = C.expenseCat(val('fCat')).key;
+      var eTitle = C.clean(val('fTitle'), 40) || C.expenseCat(eCat).label;
+      var eData = {
+        date: eDate, amount: eAmount, title: eTitle, cat: eCat,
+        payer: val('fPayer') === 'b' ? 'b' : 'a',
+        split: C.expenseSplit(val('fSplit')).key,
+        memo: C.clean(val('fMemo'), 120), updatedAt: nowIso()
+      };
+      if (currentId) {
+        var ex = find('expenses', currentId);
+        if (ex) { for (var kx in eData) ex[kx] = eData[kx]; }
+        toast('지출을 수정했어요');
+      } else {
+        eData.id = C.uid('ex'); eData.createdAt = nowIso();
+        state.expenses.push(eData);
+        toast('지출을 추가했어요');
+      }
+      ui.expYm = eDate.slice(0, 7);
+      save(); closeModal(); renderExpenses();
+      return;
+    }
     if (modalKind === 'cat') {
       var cLabel = C.clean(val('fLabel'), 14);
       if (!cLabel) return errFocus('fLabel', '분류 이름을 적어 주세요');
@@ -7917,6 +8239,7 @@ var App = (function () {
       done = true; renderReviews(); renderWishes(); toast('리뷰를 삭제했어요');
     }
     else if (find('notes', id)) { drop('notes', id); done = true; renderNotes(); toast('메모를 삭제했어요'); }
+    else if (find('expenses', id)) { drop('expenses', id); done = true; renderExpenses(); toast('지출을 삭제했어요'); }
     if (done) save();
   }
   function deleteCategory(key) {
@@ -8157,7 +8480,7 @@ var App = (function () {
   function openImportPreview(res, fileName) {
     pendingImport = res;
     var p = res.preview || { counts: {} };
-    var rows = [['D-day', 'ddays', '개'], ['일정', 'events', '개'], ['할일', 'todos', '개'], ['위시', 'wishes', '개'], ['리뷰', 'reviews', '개'], ['메모', 'notes', '개'], ['사진 정보', 'photos', '장']];
+    var rows = [['D-day', 'ddays', '개'], ['일정', 'events', '개'], ['할일', 'todos', '개'], ['위시', 'wishes', '개'], ['리뷰', 'reviews', '개'], ['메모', 'notes', '개'], ['지출', 'expenses', '건'], ['사진 정보', 'photos', '장']];
     var table = '<table class="imp-table"><thead><tr><th>항목</th><th>백업</th><th>지금</th><th>차이</th></tr></thead><tbody>' + rows.map(function (r) {
       var inc = (p.counts && p.counts[r[1]]) || 0, now = (state[r[1]] || []).length;
       var diff = inc - now;
@@ -8229,6 +8552,245 @@ var App = (function () {
     toast('전부 비웠어요 · 되돌리기는 설정 › 데이터');
   }
 
+  /* ------------------------------ 공용 지출 (v1.1.23) ------------------------------ */
+  function expMonth() {
+    var ym = String(ui.expYm || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) ym = today().slice(0, 7);
+    ui.expYm = ym;
+    return ym;
+  }
+  function shiftExpMonth(delta) {
+    var ym = expMonth();
+    var r = C.addMonths(+ym.slice(0, 4), +ym.slice(5, 7) - 1, delta);
+    ui.expYm = C.monthKey(r.y, r.m0);
+    renderExpenses();
+  }
+  /* 이름 뒤에 받침이 있으면 '이', 없으면 '가' (예: 진현이 낸 돈 · 자기가 낸 돈) */
+  function josaI(name) {
+    var s = String(name || '');
+    if (!s) return '가';
+    var code = s.charCodeAt(s.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return '가';
+    return (code - 0xAC00) % 28 > 0 ? '이' : '가';
+  }
+  function fmtAmountInput(el) {
+    if (!el) return;
+    var raw = String(el.value || '');
+    var caret = (el.selectionStart == null) ? raw.length : el.selectionStart;
+    var before = raw.slice(0, caret).replace(/\D/g, '').length;
+    var digits = raw.replace(/\D/g, '').slice(0, 8);
+    var out = digits ? Number(digits).toLocaleString('en-US') : '';
+    if (out === raw) return;
+    el.value = out;
+    if (el.setSelectionRange) {
+      var pos = 0, seen = 0;
+      while (pos < out.length && seen < before) { if (/\d/.test(out.charAt(pos))) seen += 1; pos += 1; }
+      try { el.setSelectionRange(pos, pos); } catch (e) {}
+    }
+  }
+  /* 한 그룹(role=group) 안에서 하나만 고른다 — 선택값은 data-hid 가 가리키는 hidden input 에 적는다. */
+  function pickOneExp(el) {
+    var box = el.closest ? el.closest('[role="group"]') : el.parentNode;
+    if (box) {
+      var btns = box.querySelectorAll('button');
+      for (var i = 0; i < btns.length; i += 1) {
+        var on = btns[i] === el;
+        if (btns[i].classList) btns[i].classList.toggle('on', on);
+        else btns[i].className = on ? 'on' : '';
+        btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+    var hid = el.getAttribute('data-hid');
+    if (hid) { var h = $(hid); if (h) h.value = el.getAttribute('data-val') || ''; }
+  }
+  function renderExpenseChips() {
+    var catBox = $('expCatChips');
+    if (catBox) {
+      var cur = C.expenseCat(val('expCat')).key;
+      var catHid = $('expCat'); if (catHid) catHid.value = cur;
+      catBox.innerHTML = C.EXPENSE_CATS.map(function (c) {
+        var on = c.key === cur;
+        return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-act="exp-cat" data-hid="expCat" data-val="' + esc(c.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + emLabel(c.emoji, c.label) + '</button>';
+      }).join('');
+    }
+    var payerBox = $('expPayerChips');
+    if (payerBox) {
+      var meKey = state.settings.me === 'b' ? 'b' : 'a';
+      var pcur = val('expPayer');
+      if (pcur !== 'a' && pcur !== 'b') pcur = meKey;
+      var payerHid = $('expPayer'); if (payerHid) payerHid.value = pcur;
+      var pdefs = [['a', state.settings.personA || '진현'], ['b', state.settings.personB || '자기']];
+      payerBox.innerHTML = pdefs.map(function (d) {
+        var on = d[0] === pcur;
+        return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="exp-payer" data-hid="expPayer" data-val="' + d[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(d[1]) + '</button>';
+      }).join('');
+    }
+    var splitBox = $('expSplitChips');
+    if (splitBox) {
+      var scur = C.expenseSplit(val('expSplit')).key;
+      var splitHid = $('expSplit'); if (splitHid) splitHid.value = scur;
+      splitBox.innerHTML = C.EXPENSE_SPLITS.map(function (s) {
+        var on = s.key === scur;
+        return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="exp-split" data-hid="expSplit" data-val="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(s.hint) + '">' + esc(s.label) + '</button>';
+      }).join('');
+    }
+  }
+  function renderExpenseCard() {
+    var box = $('expCard');
+    if (!box) return;
+    var ym = expMonth();
+    var y = +ym.slice(0, 4), m0 = +ym.slice(5, 7) - 1;
+    var nowYm = today().slice(0, 7);
+    var nameA = state.settings.personA || '진현';
+    var nameB = state.settings.personB || '자기';
+    var s = C.sumMonth(state.expenses, ym);
+    var prev = C.monthTrend(state.expenses, ym, 2)[0];
+    var sub = '지출 ' + s.count + '건';
+    if (prev && prev.total > 0) {
+      var diff = s.total - prev.total;
+      sub += ' · 지난달 ' + C.formatKrw(prev.total) + (diff === 0 ? '과 같아요' : (' 대비 ' + (diff > 0 ? '▲ ' : '▼ ') + C.formatKrw(Math.abs(diff))));
+    } else if (!s.count) {
+      sub = '이번 달 기록이 아직 없어요';
+    }
+    var settle;
+    if (!s.count) {
+      settle = '<div class="exp-settle muted" aria-live="polite"><span class="em">💸</span><span>이번 달 첫 지출을 기록해 보세요</span></div>';
+    } else if (s.netA > 0) {
+      settle = '<div class="exp-settle" aria-live="polite"><span class="em">💸</span><span>' + esc(nameB) + ' → ' + esc(nameA) + ' <b>' + esc(C.formatKrw(s.netA)) + '</b> 보내면 정산 끝</span></div>';
+    } else if (s.netA < 0) {
+      settle = '<div class="exp-settle" aria-live="polite"><span class="em">💸</span><span>' + esc(nameA) + ' → ' + esc(nameB) + ' <b>' + esc(C.formatKrw(-s.netA)) + '</b> 보내면 정산 끝</span></div>';
+    } else {
+      settle = '<div class="exp-settle" aria-live="polite"><span class="em">🤝</span><span>정산할 금액이 없어요</span></div>';
+    }
+    var cap = ym === nowYm ? '이번 달' : (y + '년 ' + (m0 + 1) + '월');
+    box.innerHTML =
+      '<div class="exp-head">' +
+        '<div class="exp-monthnav">' +
+          '<button class="cal-nav" type="button" data-act="exp-month-prev" aria-label="이전 달">‹</button>' +
+          '<span class="exp-month" id="expMonthLabel" aria-live="polite">' + esc(C.monthLabel(y, m0)) + '</span>' +
+          '<button class="cal-nav" type="button" data-act="exp-month-next" aria-label="다음 달">›</button>' +
+        '</div>' +
+        (ym !== nowYm ? '<button class="exp-today" type="button" data-act="exp-today">이번 달</button>' : '') +
+        '<span class="exp-stamp">' + y + '.' + C.pad2(m0 + 1) + ' 마감</span>' +
+      '</div>' +
+      '<div class="exp-rule"></div>' +
+      '<div class="exp-total-cap">' + esc(cap) + ' 둘이 쓴 돈</div>' +
+      '<div class="exp-total" aria-live="polite">' + esc(C.formatKrw(s.total)) + '</div>' +
+      '<div class="exp-total-sub">' + esc(sub) + '</div>' +
+      '<div class="exp-rule"></div>' +
+      '<div class="exp-paid">' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + josaI(nameA) + ' 낸 돈</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.paidA)) + '</div></div>' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + josaI(nameB) + ' 낸 돈</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.paidB)) + '</div></div>' +
+      '</div>' +
+      '<div style="height:10px"></div>' + settle;
+  }
+  function renderExpenseList() {
+    var ym = expMonth();
+    var y = +ym.slice(0, 4), m0 = +ym.slice(5, 7) - 1;
+    var nowYm = today().slice(0, 7);
+    var nameA = state.settings.personA || '진현';
+    var nameB = state.settings.personB || '자기';
+    var list = C.sortExpenses((state.expenses || []).filter(function (e) { return C.expenseMonthOf(e) === ym; }));
+    var titleEl = $('expListTitle'), subEl = $('expListSub');
+    if (titleEl) titleEl.textContent = (ym === nowYm ? '이번 달' : (y + '년 ' + (m0 + 1) + '월')) + ' 지출';
+    if (subEl) subEl.textContent = list.length ? (list.length + '건 · 항목을 누르면 수정할 수 있어요') : '';
+    var box = $('expList');
+    if (!box) return;
+    if (!list.length) { box.innerHTML = '<li class="exp-blank">이번 달 기록이 없어요 · 위에서 첫 지출을 기록해 보세요</li>'; return; }
+    box.innerHTML = list.map(function (e) {
+      var cat = C.expenseCat(e.cat);
+      var who = e.payer === 'b' ? nameB : nameA;
+      var meta = [who, C.expenseSplit(e.split).label];
+      if (e.memo) meta.push(e.memo);
+      return '<li class="exp-item" data-id="' + esc(e.id) + '">' +
+        '<button class="exp-item-main" type="button" data-act="edit-expense" data-id="' + esc(e.id) + '" aria-label="' + esc(e.title + ' 수정') + '">' +
+          '<span class="exp-date">' + esc(e.date.slice(5).replace('-', '.')) + '</span>' +
+          '<span class="exp-emo" aria-hidden="true">' + esc(cat.emoji) + '</span>' +
+          '<span class="exp-body"><span class="exp-title">' + esc(e.title) + '</span><span class="exp-meta">' + esc(meta.join(' · ')) + '</span></span>' +
+          '<span class="exp-amt">' + esc(C.formatKrw(e.amount)) + '</span>' +
+        '</button>' +
+        '<button class="exp-del" type="button" data-act="del-expense" data-id="' + esc(e.id) + '" aria-label="' + esc(e.title + ' 삭제') + '">' + ic('trash') + '</button>' +
+        '</li>';
+    }).join('');
+  }
+  function renderExpenseTrend() {
+    var box = $('expTrend');
+    if (!box) return;
+    var ym = expMonth();
+    var trend = C.monthTrend(state.expenses, ym, 6);
+    var max = 0;
+    trend.forEach(function (t) { if (t.total > max) max = t.total; });
+    if (!max) { box.innerHTML = '<div class="exp-blank">기록이 쌓이면 월별 추이가 보여요</div>'; return; }
+    var aria = '최근 6개월 지출: ' + trend.map(function (t) { return (+t.ym.slice(5, 7)) + '월 ' + t.total + '원'; }).join(', ');
+    box.innerHTML = '<div class="exp-trend" role="img" aria-label="' + esc(aria) + '">' + trend.map(function (t) {
+      var on = t.ym === ym;
+      var pct = t.total > 0 ? Math.max(4, Math.round(t.total / max * 100)) : 0;
+      var valLbl = t.total > 0 ? (t.total >= 10000 ? '₩' + Math.round(t.total / 10000) + '만' : '₩' + C.formatWon(t.total)) : '';
+      return '<div class="exp-bar-col' + (on ? ' on' : '') + '" title="' + esc(t.ym + ' · ' + C.formatKrw(t.total)) + '">' +
+        '<span class="exp-bar-val">' + esc(valLbl) + '</span>' +
+        '<div class="exp-bar-track"><div class="exp-bar' + (on ? ' on' : '') + '" style="height:' + pct + '%"></div></div>' +
+        '<span class="exp-bar-lbl">' + (+t.ym.slice(5, 7)) + '월</span>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+  function renderExpenses() {
+    renderExpenseChips();
+    renderExpenseCard();
+    renderExpenseList();
+    renderExpenseTrend();
+  }
+  function addExpenseQuick() {
+    var amount = C.parseAmount(val('expAmount'));
+    if (!(amount > 0)) { toast('금액을 넣어 주세요'); var aEl = $('expAmount'); if (aEl && aEl.focus) aEl.focus(); return; }
+    var cat = C.expenseCat(val('expCat')).key;
+    var title = C.clean(val('expTitle'), 40) || C.expenseCat(cat).label;
+    var date = C.parseDateKey(val('expDate')) || today();
+    var meKey = state.settings.me === 'b' ? 'b' : 'a';
+    var payer = val('expPayer') === 'b' ? 'b' : (val('expPayer') === 'a' ? 'a' : meKey);
+    var split = C.expenseSplit(val('expSplit')).key;
+    var memo = C.clean(val('expMemo'), 120);
+    var item = {
+      id: C.uid('ex'), date: date, amount: amount, title: title, cat: cat,
+      payer: payer, split: split, memo: memo, createdAt: nowIso(), updatedAt: nowIso()
+    };
+    state.expenses.push(item);
+    ui.expYm = date.slice(0, 7);
+    save();
+    var amtEl = $('expAmount'), titleEl = $('expTitle'), memoEl = $('expMemo'), dateEl = $('expDate');
+    if (amtEl) amtEl.value = '';
+    if (titleEl) titleEl.value = '';
+    if (memoEl) memoEl.value = '';
+    if (dateEl) dateEl.value = today();
+    renderExpenses();
+    toast(C.formatKrw(amount) + ' · ' + title + ' 기록했어요');
+  }
+  function openExpenseModal(opts) {
+    var o = opts || {};
+    var e = o.id ? find('expenses', o.id) : null;
+    var cur = e || {
+      date: today(), amount: 0, title: '', cat: 'food',
+      payer: (state.settings.me === 'b' ? 'b' : 'a'), split: 'half', memo: ''
+    };
+    var nameA = state.settings.personA || '진현';
+    var nameB = state.settings.personB || '자기';
+    var body = '<div class="field-grid">' +
+        '<div class="field-row"><label for="fAmount">금액</label><input class="field exp-amount" id="fAmount" type="text" inputmode="numeric" maxlength="10" value="' + esc(e ? C.formatWon(e.amount) : '') + '" placeholder="0"></div>' +
+        inputRow('날짜', 'fDate', cur.date, { type: 'date' }) +
+      '</div>' +
+      inputRow('항목명', 'fTitle', cur.title, { placeholder: '예: 저녁 파스타', maxlength: 40 }) +
+      '<div class="field-row"><label>카테고리</label>' + picker('fCat', C.EXPENSE_CATS.map(function (c) { return { value: c.key, label: emLabel(c.emoji, c.label) }; }), cur.cat) + '</div>' +
+      '<div class="field-row"><label>낸 사람</label>' + picker('fPayer', [{ value: 'a', label: esc(nameA) }, { value: 'b', label: esc(nameB) }], cur.payer) + '</div>' +
+      '<div class="field-row"><label>정산</label>' + picker('fSplit', C.EXPENSE_SPLITS.map(function (s) { return { value: s.key, label: esc(s.label) }; }), cur.split) + '</div>' +
+      inputRow('메모 (선택)', 'fMemo', cur.memo, { placeholder: '예: 주말 데이트', maxlength: 120 });
+    openModal('expense', {
+      title: e ? '지출 수정' : '지출 추가',
+      sub: '공용 지출 · 둘이 같이 쓴 돈',
+      body: body,
+      foot: (e ? '<button class="text-btn danger" type="button" data-act="del-expense" data-id="' + esc(e.id) + '">삭제</button>' : '') + saveFoot(e ? '수정 저장' : '저장'),
+      focus: 'fAmount'
+    });
+  }
+
   /* ------------------------------ 렌더 전체 ------------------------------ */
   function renderAll() {
     renderHeader();
@@ -8239,6 +8801,7 @@ var App = (function () {
     renderReviews();
     renderNotes();
     renderPhotos();
+    renderExpenses();
     setTab(ui.tab);
   }
 
@@ -8333,6 +8896,15 @@ var App = (function () {
     'add-note': function () { currentId = ''; openNoteModal({}); },
     'edit-note': function (el) { currentId = el.getAttribute('data-id'); openNoteModal({ id: currentId }); },
     'del-note': function (el) { confirmModal('메모 삭제', '이 메모를 지울까요?', '삭제', 'delete', el.getAttribute('data-id')); },
+    /* v1.1.23 · 공용 지출 */
+    'exp-cat': function (el) { pickOneExp(el); },
+    'exp-payer': function (el) { pickOneExp(el); },
+    'exp-split': function (el) { pickOneExp(el); },
+    'exp-month-prev': function () { shiftExpMonth(-1); },
+    'exp-month-next': function () { shiftExpMonth(1); },
+    'exp-today': function () { ui.expYm = today().slice(0, 7); renderExpenses(); },
+    'edit-expense': function (el) { currentId = el.getAttribute('data-id'); openExpenseModal({ id: currentId }); },
+    'del-expense': function (el) { confirmModal('지출 삭제', '이 지출을 지울까요?', '삭제', 'delete', el.getAttribute('data-id')); },
     'pin-note': function (el) {
       var n = find('notes', el.getAttribute('data-id'));
       if (!n) return;
@@ -8856,6 +9428,7 @@ var App = (function () {
       if (!form) return;
       if (ev.preventDefault) ev.preventDefault();
       if (form.id === 'todoForm') { addTodoQuick(); return; }
+      if (form.id === 'expenseForm') { addExpenseQuick(); return; }
       if (form.id === 'modalForm') { saveModal(); return; }
       if (form.id === 'syncLoginForm') { doSyncLogin(); return; }
     });
@@ -8865,6 +9438,8 @@ var App = (function () {
       if (t.id === 'reviewSearch') { ui.reviewQuery = t.value; renderReviews(); }
       if (t.id === 'memoSearch') { ui.memoQuery = t.value; renderNotes(); }
       if (t.id === 'globalSearch') { ui.search = t.value; renderSearch(); }
+      if (t.id === 'expAmount') fmtAmountInput(t);
+      if (t.id === 'fAmount') fmtAmountInput(t);
     });
     document.addEventListener('change', function (ev) {
       var t = ev.target;
@@ -8994,6 +9569,8 @@ var App = (function () {
     ui.calY = +t.slice(0, 4);
     ui.calM = +t.slice(5, 7) - 1;
     ui.selected = t;
+    ui.expYm = t.slice(0, 7);
+    var expDateEl = $('expDate'); if (expDateEl) expDateEl.value = t;
     ui.whoFilter = 'all';
     ui.ddayIndex = 0;
     applyTheme();
