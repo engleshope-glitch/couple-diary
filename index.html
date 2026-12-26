@@ -838,6 +838,11 @@ details.adv[open] summary:after{content:"▴"}
 .exp-amount{text-align:right;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding-right:12px}
 .exp-amount::placeholder{font-weight:700;letter-spacing:0}
 .exp-cat-chips{flex-wrap:nowrap;overflow-x:auto;margin:0}
+/* v1.1.24 · 카테고리 칩 줄 오른쪽 ‘⚙ 관리’ 버튼(44px 터치) + 색 점 */
+.exp-cat-row{display:flex;align-items:center;gap:8px;min-width:0}
+.exp-cat-row .exp-cat-chips{flex:1 1 auto;min-width:0;margin:0}
+.exp-cat-row .chip.exp-cat-manage{flex:0 0 auto;height:44px;min-width:44px;padding:0 12px;justify-content:center;gap:4px;background:var(--card);border-color:var(--line-2);color:var(--ink-2);box-shadow:none}
+.exp-cat-row .chip.exp-cat-manage:active{transform:scale(.97)}
 .exp-field-label{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.01em;margin-bottom:4px;display:block}
 .exp-two{display:grid;grid-template-columns:1fr;gap:8px;min-width:0}
 .exp-two > div{min-width:0}
@@ -871,6 +876,21 @@ details.adv[open] summary:after{content:"▴"}
 .exp-bar.on{background:linear-gradient(180deg,var(--rose),var(--rose-deep))}
 .exp-bar-lbl{font-size:10px;font-weight:750;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .exp-bar-col.on .exp-bar-lbl,.exp-bar-col.on .exp-bar-val{color:var(--rose-deep)}
+
+/* ---------- v1.1.24 · 지출 카테고리 관리 ---------- */
+.ecat-list{display:flex;flex-direction:column;gap:8px}
+.ecat-row{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 4px 4px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card-2)}
+.ecat-row .sw{width:22px;height:22px;border-radius:8px;background:var(--c);flex:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent)}
+:root[data-theme="dark"] .ecat-row .sw{background:var(--cd,var(--c))}
+.ecat-row .em{font-size:15px;flex:none}
+.ecat-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ecat-nm .nm{font-size:13px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecat-nm .ecat-cnt{font-size:11px;color:var(--muted);font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecat-row .icon-btn.sm{width:44px;height:44px;flex:none;border-color:transparent;background:transparent;box-shadow:none}
+.ecat-row .icon-btn.sm:disabled{opacity:.3}
+.ecat-add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border-radius:13px;border:1.5px dashed var(--line-2);background:transparent;color:var(--rose-deep);font-size:12.5px;font-weight:800}
+.ecat-add:active{background:var(--rose-soft)}
+.ecat-add:disabled{opacity:.45}
 
 /* ---------- responsive ---------- */
 @media(min-width:620px){
@@ -1231,7 +1251,10 @@ details.adv[open] summary:after{content:"▴"}
         </div>
         <div>
           <span class="exp-field-label">카테고리</span>
-          <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
+          <div class="exp-cat-row">
+            <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
+            <button class="chip exp-cat-manage" type="button" data-act="exp-cat-manage" aria-label="지출 카테고리 관리"><span class="em">⚙</span> 관리</button>
+          </div>
           <input type="hidden" id="expCat" value="food">
         </div>
         <div class="exp-two">
@@ -1358,7 +1381,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.23';
+  var APP_VERSION = '1.1.24';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1455,6 +1478,14 @@ var CoupleCore = (function () {
     { key: 'other', label: '전액 상대', hint: '상대가 전액 부담해요 · 낸 사람이 상대에게 전액 받아요' },
     { key: 'exclude', label: '정산 제외', hint: '총액에는 넣고 정산에서는 빼요' }
   ];
+  /* v1.1.24 · 지출 카테고리 관리 — 기본 6종에서 출발해 추가·이름/색 변경·삭제를 기억한다.
+     기본 6종은 v1.1.23 의 키(food·cafe·date·trip·gift·etc)를 그대로 id 로 써서 기존 지출이 그대로 붙는다.
+     새 카테고리 id 는 'ec…', 지운 카테고리는 tombstones 로 기록해 다른 기기에서 되살아나지 않는다.
+     기본값의 시각은 고정된 옛 값 — 다른 기기의 삭제(tombstone)와 이름 변경(updatedAt)이 항상 이긴다. */
+  var EXPENSE_CAT_MAX = 20;
+  var EXPENSE_CAT_NAME_MAX = 12;
+  var EXPENSE_CAT_EMOJI = '🏷️';
+  var EXPENSE_CAT_SEED_STAMP = '2026-01-01T00:00:00.000Z';
   var LIST_KEYS = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos', 'expenses'];
   var TOMB_DAYS = 60;
 
@@ -1586,9 +1617,154 @@ var CoupleCore = (function () {
   }
 
   /* ---------------------------- 공용 지출 (v1.1.23) ---------------------------- */
-  function expenseCat(key) {
-    for (var i = 0; i < EXPENSE_CATS.length; i += 1) if (EXPENSE_CATS[i].key === key) return EXPENSE_CATS[i];
-    return EXPENSE_CATS[EXPENSE_CATS.length - 1];
+  function expCatId(c) { return c ? String(c.id || c.key || '') : ''; }
+  function expenseSeedCats() {
+    return EXPENSE_CATS.map(function (c) {
+      return { id: c.key, label: c.label, emoji: c.emoji, color: c.color, createdAt: EXPENSE_CAT_SEED_STAMP, updatedAt: EXPENSE_CAT_SEED_STAMP };
+    });
+  }
+  /* 지출 카테고리 색은 기존 24색 팔레트 id 만 — hex·모르는 값은 기본 색으로 되돌린다(새 hex 색 0). */
+  function expCatColor(v, d) {
+    var c = safeCatColor(v, '');
+    if (CAT_PALETTE_IDS.indexOf(c) >= 0) return c;
+    return CAT_PALETTE_IDS.indexOf(d) >= 0 ? d : CAT_PALETTE_IDS[0];
+  }
+  /* 저장된 지출 카테고리 정규화 — 없거나 비면 v1.1.23 기본 6종을 심는다. 'etc' 는 항상 있어야 한다(지운 항목을 옮기는 곳). */
+  function normalizeExpenseCats(raw) {
+    var src = arr(raw);
+    var out = [];
+    var seen = {};
+    src.forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      var id = clean(c.id || c.key, 24);
+      if (!/^[A-Za-z0-9_-]{1,24}$/.test(id) || seen[id]) return;
+      var label = clean(c.label, EXPENSE_CAT_NAME_MAX);
+      if (!label) return;
+      seen[id] = 1;
+      var ca = str(c.createdAt, EXPENSE_CAT_SEED_STAMP);
+      out.push({
+        id: id,
+        label: label,
+        emoji: clean(c.emoji, 8) || EXPENSE_CAT_EMOJI,
+        color: expCatColor(c.color, CAT_PALETTE_IDS[out.length % CAT_PALETTE_IDS.length]),
+        createdAt: ca,
+        updatedAt: str(c.updatedAt, ca)
+      });
+    });
+    if (!out.length) return expenseSeedCats();
+    if (out.length > EXPENSE_CAT_MAX) out = out.slice(0, EXPENSE_CAT_MAX);
+    if (!out.some(function (c) { return c.id === 'etc'; })) {
+      if (out.length >= EXPENSE_CAT_MAX) out = out.slice(0, EXPENSE_CAT_MAX - 1);
+      var base = EXPENSE_CATS[EXPENSE_CATS.length - 1];
+      out.push({ id: 'etc', label: base.label, emoji: base.emoji, color: base.color, createdAt: EXPENSE_CAT_SEED_STAMP, updatedAt: EXPENSE_CAT_SEED_STAMP });
+    }
+    return out;
+  }
+  /* 목록이 있으면 그 목록에서, 없으면 기본 6종에서 찾는다. 없거나 모르는 id 는 'etc'(없으면 마지막). */
+  function expenseCat(key, cats) {
+    var list = arr(cats).length ? cats : EXPENSE_CATS;
+    var k = String(key == null ? '' : key);
+    for (var i = 0; i < list.length; i += 1) if (expCatId(list[i]) === k) return list[i];
+    for (var j = 0; j < list.length; j += 1) if (expCatId(list[j]) === 'etc') return list[j];
+    return list[list.length - 1];
+  }
+  /* 이 카테고리를 쓰는 지출 건수 — 삭제 확인 문구에 보여 준다. */
+  function expenseCatCount(expenses, id) {
+    var n = 0;
+    (arr(expenses)).forEach(function (e) { if (e && e.cat === id) n += 1; });
+    return n;
+  }
+  /* 이름 검증 — 빈 이름 · 12자 초과 · 같은 이름(대소문자 무시, 자기 자신은 제외). */
+  function expenseCatValidate(cats, rawLabel, exceptId) {
+    var label = clean(rawLabel, 200);
+    if (!label) return { ok: false, error: '카테고리 이름을 적어 주세요', label: '' };
+    if (label.length > EXPENSE_CAT_NAME_MAX) return { ok: false, error: '카테고리 이름은 ' + EXPENSE_CAT_NAME_MAX + '자까지 적을 수 있어요', label: label.slice(0, EXPENSE_CAT_NAME_MAX) };
+    var low = label.toLowerCase();
+    var dup = arr(cats).some(function (c) { return expCatId(c) !== exceptId && String(c.label || '').toLowerCase() === low; });
+    if (dup) return { ok: false, error: '같은 이름의 카테고리가 이미 있어요', label: label };
+    return { ok: true, error: '', label: label };
+  }
+  /* 새 카테고리 id — 같은 시각(ms)에 두 번 만들어도 겹치지 않게 목록을 보고 번호를 올린다. */
+  function expenseCatNewId(cats, seed) {
+    var s = String(seed || nowIso());
+    var h = 0;
+    for (var i = 0; i < s.length; i += 1) h = ((h * 31) + s.charCodeAt(i)) % 2176782336; /* 36^6 */
+    var id = 'ec' + h.toString(36);
+    var n = 1;
+    while (arr(cats).some(function (c) { return expCatId(c) === id; })) { n += 1; id = 'ec' + ((h + n) % 2176782336).toString(36); }
+    return id;
+  }
+  /* 추가 — data.expenseCategories 에 새 항목을 넣는다(같은 이름·빈 이름·12자 초과·20개 초과는 실패). */
+  function expenseCatAdd(data, rawLabel, color, stamp) {
+    if (!data || typeof data !== 'object') return { ok: false, error: '저장할 수 없어요', cat: null };
+    var cats = normalizeExpenseCats(data.expenseCategories);
+    var v = expenseCatValidate(cats, rawLabel, '');
+    if (!v.ok) return { ok: false, error: v.error, cat: null };
+    if (cats.length >= EXPENSE_CAT_MAX) return { ok: false, error: '카테고리는 ' + EXPENSE_CAT_MAX + '개까지 만들 수 있어요', cat: null };
+    var at = String(stamp || nowIso());
+    /* 두 기기가 같은 ms 에 만들어도 id 가 겹치지 않게 무작위 꼬리를 섞는다. */
+    var cat = {
+      id: expenseCatNewId(cats, at + '|' + Math.random().toString(36).slice(2, 10)),
+      label: v.label,
+      emoji: EXPENSE_CAT_EMOJI,
+      color: expCatColor(color, CAT_PALETTE_IDS[cats.length % CAT_PALETTE_IDS.length]),
+      createdAt: at,
+      updatedAt: at
+    };
+    data.expenseCategories = cats.concat([cat]);
+    return { ok: true, error: '', cat: cat };
+  }
+  /* 이름·색 변경 — id 는 그대로 두어 기존 지출이 바로 새 이름·색을 따라간다. */
+  function expenseCatUpdate(data, id, rawLabel, color, stamp) {
+    if (!data || typeof data !== 'object') return { ok: false, error: '저장할 수 없어요', cat: null };
+    var cats = normalizeExpenseCats(data.expenseCategories);
+    var at = String(stamp || nowIso());
+    var found = null;
+    for (var i = 0; i < cats.length; i += 1) if (cats[i].id === id) found = cats[i];
+    if (!found) return { ok: false, error: '카테고리를 찾지 못했어요', cat: null };
+    var v = expenseCatValidate(cats, rawLabel, id);
+    if (!v.ok) return { ok: false, error: v.error, cat: null };
+    found.label = v.label;
+    var c2 = expCatColor(color, found.color);
+    found.color = c2;
+    found.updatedAt = at;
+    data.expenseCategories = cats;
+    return { ok: true, error: '', cat: found };
+  }
+  /* 삭제 — '기타'는 못 지우고, 하나뿐이어도 못 지운다. 이 카테고리의 지출은 기타로 옮기고 updatedAt 을 올려 동기화로 전달한다. */
+  function expenseCatRemove(data, id, stamp) {
+    if (!data || typeof data !== 'object') return { ok: false, error: '지울 수 없어요', moved: 0 };
+    if (id === 'etc') return { ok: false, error: '기타 카테고리는 지울 수 없어요', moved: 0 };
+    var cats = normalizeExpenseCats(data.expenseCategories);
+    var hit = null;
+    for (var i = 0; i < cats.length; i += 1) if (cats[i].id === id) hit = cats[i];
+    if (!hit) return { ok: false, error: '카테고리를 찾지 못했어요', moved: 0 };
+    if (cats.length <= 1) return { ok: false, error: '카테고리가 하나뿐이에요', moved: 0 };
+    var at = String(stamp || nowIso());
+    var moved = 0;
+    (arr(data.expenses)).forEach(function (e) {
+      if (e && e.cat === id) { e.cat = 'etc'; e.updatedAt = at; moved += 1; }
+    });
+    data.expenseCategories = cats.filter(function (c) { return c.id !== id; });
+    data.tombstones = data.tombstones && typeof data.tombstones === 'object' ? data.tombstones : {};
+    data.tombstones[id] = at;
+    return { ok: true, error: '', moved: moved };
+  }
+  /* 병합 뒤 — 지출이 없는 카테고리를 가리키면 기타로 옮긴다. 'etc' 가 빠졌으면 기본값으로 되살린다(지울 수 없는 자리). */
+  function repairExpenseCatRefs(data) {
+    if (!data || typeof data !== 'object') return data;
+    var cats = arr(data.expenseCategories);
+    var ids = {};
+    cats.forEach(function (c) { ids[expCatId(c)] = 1; });
+    if (!cats.length) { cats = expenseSeedCats(); ids = {}; cats.forEach(function (c) { ids[c.id] = 1; }); data.expenseCategories = cats; }
+    else if (!ids.etc) {
+      var base = EXPENSE_CATS[EXPENSE_CATS.length - 1];
+      cats = cats.concat([{ id: 'etc', label: base.label, emoji: base.emoji, color: base.color, createdAt: EXPENSE_CAT_SEED_STAMP, updatedAt: EXPENSE_CAT_SEED_STAMP }]);
+      data.expenseCategories = cats;
+      ids.etc = 1;
+    }
+    (arr(data.expenses)).forEach(function (e) { if (e && !ids[e.cat]) e.cat = 'etc'; });
+    return data;
   }
   function expenseSplit(key) {
     for (var i = 0; i < EXPENSE_SPLITS.length; i += 1) if (EXPENSE_SPLITS[i].key === key) return EXPENSE_SPLITS[i];
@@ -1606,8 +1782,9 @@ var CoupleCore = (function () {
     var half = Math.floor(amt / 2);
     return isA ? half : -half;
   }
-  /* 한 달(YYYY-MM) 합계 — total 에는 정산 제외도 포함, netA 는 항목별 delta 합 */
-  function sumMonth(list, ym) {
+  /* 한 달(YYYY-MM) 합계 — total 에는 정산 제외도 포함, netA 는 항목별 delta 합.
+     v1.1.24 · cats 를 주면 그 카테고리 목록 기준으로 byCat 을 묶는다(없으면 기본 6종). */
+  function sumMonth(list, ym, cats) {
     var out = { ym: String(ym || ''), total: 0, paidA: 0, paidB: 0, netA: 0, count: 0, byCat: {}, burdenA: 0, burdenB: 0 };
     arr(list).forEach(function (e) {
       if (!e || expenseMonthOf(e) !== out.ym) return;
@@ -1616,7 +1793,7 @@ var CoupleCore = (function () {
       out.total += amt;
       if (e.payer === 'b') out.paidB += amt; else out.paidA += amt;
       out.netA += expenseDelta(e);
-      var ck = expenseCat(e.cat).key;
+      var ck = expCatId(expenseCat(e.cat, cats));
       out.byCat[ck] = (out.byCat[ck] || 0) + amt;
     });
     out.burdenA = out.paidA - out.netA;
@@ -1624,7 +1801,7 @@ var CoupleCore = (function () {
     return out;
   }
   /* 최근 n개월(맡은 달 ym 기준) 합계 — 오래된→최신, 없는 달은 total 0 */
-  function monthTrend(list, ym, n) {
+  function monthTrend(list, ym, n, cats) {
     var count = Math.max(1, Math.round(num(n, 6)));
     var y = +String(ym || '').slice(0, 4), m0 = +String(ym || '').slice(5, 7) - 1;
     if (!(y > 1970) || !(m0 >= 0 && m0 < 12)) { var tk = todayKey(); y = +tk.slice(0, 4); m0 = +tk.slice(5, 7) - 1; }
@@ -1632,7 +1809,7 @@ var CoupleCore = (function () {
     for (var i = count - 1; i >= 0; i -= 1) {
       var mm = addMonths(y, m0, -i);
       var key = monthKey(mm.y, mm.m0);
-      out.push({ ym: key, total: sumMonth(list, key).total });
+      out.push({ ym: key, total: sumMonth(list, key, cats).total });
     }
     return out;
   }
@@ -2538,7 +2715,8 @@ var CoupleCore = (function () {
     ['reviews', '리뷰', function (r) { return r.title || ''; }],
     ['notes', '메모', function (n) { return n.title || ''; }],
     ['photos', '사진', function (p) { return p.name || ''; }],
-    ['expenses', '지출', function (e) { return e.title || ''; }]
+    ['expenses', '지출', function (e) { return e.title || ''; }],
+    ['expenseCategories', '지출 카테고리', function (c) { return c.label || ''; }]
   ];
   /** 이 기기만의 설정(테마·나·완료 숨김)은 상대 알림에서 뺀다. */
   function settingsForDiff(s) {
@@ -2604,6 +2782,8 @@ var CoupleCore = (function () {
     var cats = normalizeCats(src.cats);
     var placeCats = normalizePlaceCats(src.placeCats);
     var people = normalizePeople(src.people, settings);
+    /* v1.1.24 · 지출 카테고리 — 없거나 빈 예전(v1.1.23) 저장분·백업이면 기본 6종을 심는다. */
+    var expenseCategories = normalizeExpenseCats(src.expenseCategories);
 
     var ids = {};
     function idOf(v, p) {
@@ -2789,13 +2969,13 @@ var CoupleCore = (function () {
       var amount = Math.round(num(e.amount, 0));
       if (!(amount > 0)) return;
       if (amount > 99999999) amount = 99999999;
-      var catKey = expenseCat(clean(e.cat, 20)).key;
+      var catKey = expCatId(expenseCat(clean(e.cat, 20), expenseCategories));
       var st = stamp(e, now);
       expenses.push({
         id: idOf(e.id, 'ex'),
         date: eDate,
         amount: amount,
-        title: clean(e.title, 40) || expenseCat(catKey).label,
+        title: clean(e.title, 40) || expenseCat(catKey, expenseCategories).label,
         cat: catKey,
         payer: oneOf(e.payer, ['a', 'b'], meKey),
         split: oneOf(e.split, ['half', 'other', 'exclude'], 'half'),
@@ -2834,6 +3014,7 @@ var CoupleCore = (function () {
       notes: notes,
       photos: dedupePhotos(photos),
       expenses: expenses,
+      expenseCategories: expenseCategories,
       tombstones: tombstones
     };
   }
@@ -2986,6 +3167,10 @@ var CoupleCore = (function () {
     /* 날짜별 하트 — 항목마다의 updatedAt 으로 고른다(0 으로 내린 날도 그대로 남는다). */
     out.hearts = mergeHearts(L.hearts, R.hearts);
     LIST_KEYS.forEach(function (k) { out[k] = mergeList(L[k], R[k], tomb); });
+    /* v1.1.24 · 지출 카테고리 — 항목별 updatedAt · tombstone 으로 합쳐 지운 카테고리가 되살아나지 않게. */
+    out.expenseCategories = mergeList(L.expenseCategories, R.expenseCategories, tomb);
+    /* 합친 뒤 지출이 없는 카테고리를 가리키면(다른 기기에서 지운 경우 포함) 기타로 옮긴다. */
+    repairExpenseCatRefs(out);
     /* v1.1.5 · 사진은 id 가 아니라 Drive fileId 로 한 장이다. 합친 뒤 꼭 한 번 접는다. */
     out.photos = dedupePhotos(out.photos);
     /* 목록까지 합친 뒤, 사람 목록에 없는 담당을 한 번에 정리한다. */
@@ -3237,7 +3422,12 @@ var CoupleCore = (function () {
   function dataSignature(st) {
     var s = st || {};
     var parts = LIST_KEYS.map(function (k) { return k + ':' + arr(s[k]).length; });
+    parts.push('expenseCategories:' + arr(s.expenseCategories).length);
     var latest = '';
+    arr(s.expenseCategories).forEach(function (it) {
+      var t = String((it && (it.updatedAt || it.createdAt)) || '');
+      if (t > latest) latest = t;
+    });
     LIST_KEYS.forEach(function (k) {
       arr(s[k]).forEach(function (it) {
         var t = String((it && (it.updatedAt || it.createdAt)) || '');
@@ -3337,7 +3527,7 @@ var CoupleCore = (function () {
           else if (sm.netA < 0) settle = ' · ' + (s.settings.personA || '나') + ' → ' + (s.settings.personB || '상대') + ' ' + formatKrw(-sm.netA);
           lines.push('· ' + ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월 — 합계 ' + formatKrw(sm.total) + settle);
         }
-        var ec = expenseCat(e.cat);
+        var ec = expenseCat(e.cat, s.expenseCategories);
         var sp = expenseSplit(e.split);
         var payerName = e.payer === 'b' ? (s.settings.personB || '상대') : (s.settings.personA || '나');
         lines.push('- ' + e.date + ' · ' + ec.emoji + ' ' + e.title + ' [' + ec.label + ' · ' + payerName + ' · ' + sp.label + '] ' + formatKrw(e.amount));
@@ -3380,13 +3570,14 @@ var CoupleCore = (function () {
     catch (e) { return { ok: false, error: 'JSON 형식이 아니에요.', data: null }; }
     if (!raw || typeof raw !== 'object') return { ok: false, error: '내용이 비어 있어요.', data: null };
     var body = raw.data && typeof raw.data === 'object' ? raw.data : raw;
-    var keys = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos', 'expenses'];
+    var keys = ['ddays', 'events', 'todos', 'wishes', 'reviews', 'notes', 'photos', 'expenses', 'expenseCategories'];
     var found = keys.some(function (k) { return Array.isArray(body[k]); });
     if (!found) return { ok: false, error: '커플 앱 백업 파일이 아니에요.', data: null };
     var data = normalizeData(body);
     data.meta.updatedAt = nowIso();
     var counts = {};
     LIST_KEYS.forEach(function (k) { counts[k] = arr(data[k]).length; });
+    counts.expenseCategories = arr(data.expenseCategories).length;
     return {
       ok: true, error: '', data: data,
       preview: { exportedAt: str(raw.exportedAt, ''), appId: str(raw.app, ''), counts: counts }
@@ -3436,6 +3627,10 @@ var CoupleCore = (function () {
     dataSignature: dataSignature, parseImport: parseImport,
     /* v1.1.23 · 공용 지출 — 카테고리·정산 규칙·월 합계·추이 */
     EXPENSE_CATS: EXPENSE_CATS, EXPENSE_SPLITS: EXPENSE_SPLITS,
+    EXPENSE_CAT_MAX: EXPENSE_CAT_MAX, EXPENSE_CAT_NAME_MAX: EXPENSE_CAT_NAME_MAX, EXPENSE_CAT_EMOJI: EXPENSE_CAT_EMOJI, EXPENSE_CAT_SEED_STAMP: EXPENSE_CAT_SEED_STAMP,
+    expCatId: expCatId, expCatColor: expCatColor, normalizeExpenseCats: normalizeExpenseCats, expenseSeedCats: expenseSeedCats, expenseCatCount: expenseCatCount,
+    expenseCatValidate: expenseCatValidate, expenseCatNewId: expenseCatNewId,
+    expenseCatAdd: expenseCatAdd, expenseCatUpdate: expenseCatUpdate, expenseCatRemove: expenseCatRemove, repairExpenseCatRefs: repairExpenseCatRefs,
     expenseCat: expenseCat, expenseSplit: expenseSplit, expenseMonthOf: expenseMonthOf, expenseDelta: expenseDelta,
     sumMonth: sumMonth, monthTrend: monthTrend, sortExpenses: sortExpenses,
     formatWon: formatWon, formatKrw: formatKrw, parseAmount: parseAmount
@@ -7946,6 +8141,7 @@ var App = (function () {
       else if (c.act === 'delete-pc') deletePlaceCat(c.id);
       else if (c.act === 'delete-person') deletePerson(c.id);
       else if (c.act === 'delete-photo') deletePhoto(c.id);
+      else if (c.act === 'delete-expcat') deleteExpCat(c.id);
       return;
     }
     if (modalKind === 'event') {
@@ -8085,8 +8281,8 @@ var App = (function () {
       var eAmount = C.parseAmount(val('fAmount'));
       if (!(eAmount > 0)) return errFocus('fAmount', '금액을 넣어 주세요');
       var eDate = C.parseDateKey(val('fDate')) || today();
-      var eCat = C.expenseCat(val('fCat')).key;
-      var eTitle = C.clean(val('fTitle'), 40) || C.expenseCat(eCat).label;
+      var eCat = C.expCatId(C.expenseCat(val('fCat'), state.expenseCategories));
+      var eTitle = C.clean(val('fTitle'), 40) || C.expenseCat(eCat, state.expenseCategories).label;
       var eData = {
         date: eDate, amount: eAmount, title: eTitle, cat: eCat,
         payer: val('fPayer') === 'b' ? 'b' : 'a',
@@ -8104,6 +8300,24 @@ var App = (function () {
       }
       ui.expYm = eDate.slice(0, 7);
       save(); closeModal(); renderExpenses();
+      return;
+    }
+    if (modalKind === 'expcat') {
+      /* v1.1.24 · 지출 카테고리 추가·수정 — 검증·색 보정은 CoupleCore 가 한다. */
+      var ecRawColor = val('fColor');
+      var ecRes;
+      if (currentId) {
+        ecRes = C.expenseCatUpdate(state, currentId, val('fLabel'), ecRawColor, nowIso());
+        if (!ecRes.ok) return errFocus('fLabel', ecRes.error);
+        toast('카테고리를 수정했어요');
+      } else {
+        ecRes = C.expenseCatAdd(state, val('fLabel'), ecRawColor, nowIso());
+        if (!ecRes.ok) return errFocus('fLabel', ecRes.error);
+        var ecHid = $('expCat'); if (ecHid) ecHid.value = ecRes.cat.id;
+        toast('카테고리를 추가했어요');
+      }
+      save(); renderExpenses();
+      openExpCatManage();
       return;
     }
     if (modalKind === 'cat') {
@@ -8480,7 +8694,7 @@ var App = (function () {
   function openImportPreview(res, fileName) {
     pendingImport = res;
     var p = res.preview || { counts: {} };
-    var rows = [['D-day', 'ddays', '개'], ['일정', 'events', '개'], ['할일', 'todos', '개'], ['위시', 'wishes', '개'], ['리뷰', 'reviews', '개'], ['메모', 'notes', '개'], ['지출', 'expenses', '건'], ['사진 정보', 'photos', '장']];
+    var rows = [['D-day', 'ddays', '개'], ['일정', 'events', '개'], ['할일', 'todos', '개'], ['위시', 'wishes', '개'], ['리뷰', 'reviews', '개'], ['메모', 'notes', '개'], ['지출', 'expenses', '건'], ['지출 카테고리', 'expenseCategories', '개'], ['사진 정보', 'photos', '장']];
     var table = '<table class="imp-table"><thead><tr><th>항목</th><th>백업</th><th>지금</th><th>차이</th></tr></thead><tbody>' + rows.map(function (r) {
       var inc = (p.counts && p.counts[r[1]]) || 0, now = (state[r[1]] || []).length;
       var diff = inc - now;
@@ -8606,11 +8820,12 @@ var App = (function () {
   function renderExpenseChips() {
     var catBox = $('expCatChips');
     if (catBox) {
-      var cur = C.expenseCat(val('expCat')).key;
+      var cats = state.expenseCategories || [];
+      var cur = C.expCatId(C.expenseCat(val('expCat'), cats));
       var catHid = $('expCat'); if (catHid) catHid.value = cur;
-      catBox.innerHTML = C.EXPENSE_CATS.map(function (c) {
-        var on = c.key === cur;
-        return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-act="exp-cat" data-hid="expCat" data-val="' + esc(c.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + emLabel(c.emoji, c.label) + '</button>';
+      catBox.innerHTML = cats.map(function (c) {
+        var on = c.id === cur;
+        return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-act="exp-cat" data-hid="expCat" data-val="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><i class="dot" style="' + C.colorVars(c.color) + '"></i>' + emLabel(c.emoji, c.label) + '</button>';
       }).join('');
     }
     var payerBox = $('expPayerChips');
@@ -8643,8 +8858,8 @@ var App = (function () {
     var nowYm = today().slice(0, 7);
     var nameA = state.settings.personA || '진현';
     var nameB = state.settings.personB || '자기';
-    var s = C.sumMonth(state.expenses, ym);
-    var prev = C.monthTrend(state.expenses, ym, 2)[0];
+    var s = C.sumMonth(state.expenses, ym, state.expenseCategories);
+    var prev = C.monthTrend(state.expenses, ym, 2, state.expenseCategories)[0];
     var sub = '지출 ' + s.count + '건';
     if (prev && prev.total > 0) {
       var diff = s.total - prev.total;
@@ -8698,7 +8913,7 @@ var App = (function () {
     if (!box) return;
     if (!list.length) { box.innerHTML = '<li class="exp-blank">이번 달 기록이 없어요 · 위에서 첫 지출을 기록해 보세요</li>'; return; }
     box.innerHTML = list.map(function (e) {
-      var cat = C.expenseCat(e.cat);
+      var cat = C.expenseCat(e.cat, state.expenseCategories);
       var who = e.payer === 'b' ? nameB : nameA;
       var meta = [who, C.expenseSplit(e.split).label];
       if (e.memo) meta.push(e.memo);
@@ -8717,7 +8932,7 @@ var App = (function () {
     var box = $('expTrend');
     if (!box) return;
     var ym = expMonth();
-    var trend = C.monthTrend(state.expenses, ym, 6);
+    var trend = C.monthTrend(state.expenses, ym, 6, state.expenseCategories);
     var max = 0;
     trend.forEach(function (t) { if (t.total > max) max = t.total; });
     if (!max) { box.innerHTML = '<div class="exp-blank">기록이 쌓이면 월별 추이가 보여요</div>'; return; }
@@ -8742,8 +8957,8 @@ var App = (function () {
   function addExpenseQuick() {
     var amount = C.parseAmount(val('expAmount'));
     if (!(amount > 0)) { toast('금액을 넣어 주세요'); var aEl = $('expAmount'); if (aEl && aEl.focus) aEl.focus(); return; }
-    var cat = C.expenseCat(val('expCat')).key;
-    var title = C.clean(val('expTitle'), 40) || C.expenseCat(cat).label;
+    var cat = C.expCatId(C.expenseCat(val('expCat'), state.expenseCategories));
+    var title = C.clean(val('expTitle'), 40) || C.expenseCat(cat, state.expenseCategories).label;
     var date = C.parseDateKey(val('expDate')) || today();
     var meKey = state.settings.me === 'b' ? 'b' : 'a';
     var payer = val('expPayer') === 'b' ? 'b' : (val('expPayer') === 'a' ? 'a' : meKey);
@@ -8767,10 +8982,12 @@ var App = (function () {
   function openExpenseModal(opts) {
     var o = opts || {};
     var e = o.id ? find('expenses', o.id) : null;
+    var cats = state.expenseCategories || [];
     var cur = e || {
-      date: today(), amount: 0, title: '', cat: 'food',
+      date: today(), amount: 0, title: '', cat: C.expCatId(C.expenseCat('food', cats)),
       payer: (state.settings.me === 'b' ? 'b' : 'a'), split: 'half', memo: ''
     };
+    var curCat = C.expCatId(C.expenseCat(cur.cat, cats));
     var nameA = state.settings.personA || '진현';
     var nameB = state.settings.personB || '자기';
     var body = '<div class="field-grid">' +
@@ -8778,7 +8995,7 @@ var App = (function () {
         inputRow('날짜', 'fDate', cur.date, { type: 'date' }) +
       '</div>' +
       inputRow('항목명', 'fTitle', cur.title, { placeholder: '예: 저녁 파스타', maxlength: 40 }) +
-      '<div class="field-row"><label>카테고리</label>' + picker('fCat', C.EXPENSE_CATS.map(function (c) { return { value: c.key, label: emLabel(c.emoji, c.label) }; }), cur.cat) + '</div>' +
+      '<div class="field-row"><label>카테고리</label>' + picker('fCat', cats.map(function (c) { return { value: c.id, label: emLabel(c.emoji, c.label) }; }), curCat) + '</div>' +
       '<div class="field-row"><label>낸 사람</label>' + picker('fPayer', [{ value: 'a', label: esc(nameA) }, { value: 'b', label: esc(nameB) }], cur.payer) + '</div>' +
       '<div class="field-row"><label>정산</label>' + picker('fSplit', C.EXPENSE_SPLITS.map(function (s) { return { value: s.key, label: esc(s.label) }; }), cur.split) + '</div>' +
       inputRow('메모 (선택)', 'fMemo', cur.memo, { placeholder: '예: 주말 데이트', maxlength: 120 });
@@ -8789,6 +9006,66 @@ var App = (function () {
       foot: (e ? '<button class="text-btn danger" type="button" data-act="del-expense" data-id="' + esc(e.id) + '">삭제</button>' : '') + saveFoot(e ? '수정 저장' : '저장'),
       focus: 'fAmount'
     });
+  }
+
+  /* ------------------------------ 지출 카테고리 관리 (v1.1.24) ------------------------------ */
+  function expCatById(id) {
+    var list = state.expenseCategories || [];
+    for (var i = 0; i < list.length; i += 1) if (list[i].id === id) return list[i];
+    return null;
+  }
+  /* 목록 모달 — 카테고리 별 색·이름·지출 건수 + 수정·삭제 + 추가. 기타는 삭제 버튼을 끈다. */
+  function openExpCatManage() {
+    var cats = state.expenseCategories || [];
+    var rows = cats.map(function (c) {
+      var n = C.expenseCatCount(state.expenses, c.id);
+      var isEtc = c.id === 'etc';
+      return '<div class="ecat-row" style="' + C.colorVars(c.color) + '">' +
+        '<span class="sw"></span><span class="em">' + esc(c.emoji) + '</span>' +
+        '<span class="ecat-nm"><span class="nm">' + esc(c.label) + '</span><span class="ecat-cnt">' + (n ? '지출 ' + n + '건' : '지출 없음') + '</span></span>' +
+        '<button class="icon-btn sm" type="button" data-act="exp-cat-edit" data-id="' + esc(c.id) + '" aria-label="' + esc(c.label + ' 수정') + '">' + ic('edit') + '</button>' +
+        '<button class="icon-btn sm" type="button" data-act="exp-cat-del" data-id="' + esc(c.id) + '" aria-label="' + esc(isEtc ? '기타는 지울 수 없어요' : c.label + ' 삭제') + '" title="' + esc(isEtc ? '기타는 지울 수 없어요' : c.label + ' 삭제') + '"' + (isEtc ? ' disabled' : '') + '>' + ic('trash') + '</button>' +
+        '</div>';
+    }).join('');
+    var full = cats.length >= C.EXPENSE_CAT_MAX;
+    var body = '<p class="hint" style="word-break:keep-all">연필을 누르면 이름과 색을 바꿀 수 있어요. <b>기타</b>는 기본 카테고리라 지울 수 없고, 다른 카테고리를 지우면 그 지출은 <b>기타</b>로 옮겨져요.</p>' +
+      '<div class="ecat-list">' + rows + '</div>' +
+      '<button class="ecat-add" type="button" data-act="exp-cat-add"' + (full ? ' disabled' : '') + '>' + (full ? '카테고리는 ' + C.EXPENSE_CAT_MAX + '개까지 만들 수 있어요' : '＋ 카테고리 추가') + '</button>';
+    openModal('expcat-list', {
+      title: '지출 카테고리',
+      sub: '이름·색을 바꾸고 새 카테고리를 만들 수 있어요 · 최대 ' + C.EXPENSE_CAT_MAX + '개',
+      body: body,
+      foot: '<button class="ghost-btn" type="button" data-act="close-modal" style="flex:1">닫기</button>'
+    });
+  }
+  /* 추가·수정 모달 — 이름(12자) + 기존 24색 팔레트. 기타는 삭제 버튼 대신 안내 문구를 보여 준다. */
+  function openExpCatModal(opts) {
+    var o = opts || {};
+    var c = o.id ? expCatById(o.id) : null;
+    if (o.id && !c) { toast('카테고리를 찾지 못했어요'); return; }
+    var isEtc = !!c && c.id === 'etc';
+    var cats = state.expenseCategories || [];
+    var curColor = c ? c.color : C.CAT_PALETTE_IDS[cats.length % C.CAT_PALETTE_IDS.length];
+    var body = inputRow('카테고리 이름', 'fLabel', c ? c.label : '', { placeholder: '예: 반려동물, 육아', maxlength: C.EXPENSE_CAT_NAME_MAX }) +
+      '<div class="field-row color-row"><label>색</label>' + colorPicker('fColor', curColor, { label: '카테고리 색 24색' }) + '</div>' +
+      '<p class="hint" style="word-break:keep-all">이름은 ' + C.EXPENSE_CAT_NAME_MAX + '자까지 · 같은 이름은 두 번 넣을 수 없어요. 바꿔도 기존 지출은 그대로 이어지고, 저장하면 상대 기기에도 전달돼요.' + (isEtc ? '<br><b>기타</b>는 기본 카테고리라 지울 수 없어요.' : '') + '</p>';
+    openModal('expcat', {
+      title: c ? '카테고리 수정' : '카테고리 추가',
+      sub: '공용 지출 · 둘이 같이 쓰는 카테고리',
+      body: body,
+      foot: (c && !isEtc ? '<button class="text-btn danger" type="button" data-act="exp-cat-del" data-id="' + esc(c.id) + '">삭제</button>' : '') +
+        '<button class="ghost-btn" type="button" data-act="exp-cat-back">취소</button><button class="primary-btn" type="submit">저장</button>',
+      focus: 'fLabel'
+    });
+  }
+  /* 삭제 — 기타는 못 지우고, 쓰는 지출은 기타로 옮긴 뒤 tombstone 을 남긴다(다른 기기에서 되살아나지 않게). */
+  function deleteExpCat(id) {
+    var res = C.expenseCatRemove(state, id, nowIso());
+    if (!res.ok) { toast(res.error); renderExpenses(); openExpCatManage(); return; }
+    if (val('expCat') === id) { var hid = $('expCat'); if (hid) hid.value = 'etc'; }
+    save(); renderExpenses();
+    openExpCatManage();
+    toast(res.moved ? '카테고리를 지우고 ' + res.moved + '건을 기타로 옮겼어요' : '카테고리를 지웠어요');
   }
 
   /* ------------------------------ 렌더 전체 ------------------------------ */
@@ -8905,6 +9182,26 @@ var App = (function () {
     'exp-today': function () { ui.expYm = today().slice(0, 7); renderExpenses(); },
     'edit-expense': function (el) { currentId = el.getAttribute('data-id'); openExpenseModal({ id: currentId }); },
     'del-expense': function (el) { confirmModal('지출 삭제', '이 지출을 지울까요?', '삭제', 'delete', el.getAttribute('data-id')); },
+    /* v1.1.24 · 지출 카테고리 관리 */
+    'exp-cat-manage': function () { openExpCatManage(); },
+    'exp-cat-add': function () {
+      if ((state.expenseCategories || []).length >= C.EXPENSE_CAT_MAX) { toast('카테고리는 ' + C.EXPENSE_CAT_MAX + '개까지 만들 수 있어요'); return; }
+      currentId = ''; openExpCatModal({});
+    },
+    'exp-cat-edit': function (el) { currentId = el.getAttribute('data-id'); openExpCatModal({ id: currentId }); },
+    'exp-cat-back': function () { openExpCatManage(); },
+    'exp-cat-del': function (el) {
+      var ecId = el.getAttribute('data-id');
+      if (ecId === 'etc') { toast('기타 카테고리는 지울 수 없어요'); return; }
+      var ecHit = expCatById(ecId);
+      if (!ecHit) return;
+      if ((state.expenseCategories || []).length <= 1) { toast('카테고리가 하나뿐이에요'); return; }
+      var ecN = C.expenseCatCount(state.expenses, ecId);
+      var ecSub = ecN
+        ? ('‘' + ecHit.label + '’ 카테고리를 쓰는 지출 ' + ecN + '건은 기타로 옮겨집니다.')
+        : ('‘' + ecHit.label + '’ 카테고리를 지울까요? 이 카테고리를 쓰는 지출은 없어요.');
+      confirmModal('지출 카테고리 삭제', ecSub, '삭제', 'delete-expcat', ecId);
+    },
     'pin-note': function (el) {
       var n = find('notes', el.getAttribute('data-id'));
       if (!n) return;
