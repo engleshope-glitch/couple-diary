@@ -74,7 +74,9 @@ function main() {
   check('정산 옵션: 반반 · 전액 상대 · 정산 제외', C.EXPENSE_SPLITS.map((s) => s.key).join(',') === 'half,other,exclude' && C.EXPENSE_SPLITS.map((s) => s.label).join(',') === '반반,전액 상대,정산 제외', C.EXPENSE_SPLITS);
   check('정산 옵션: 모르는 키는 반반', C.expenseSplit('zzz').key === 'half');
   check('목록 키: LIST_KEYS 에 expenses 포함', C.LIST_KEYS.indexOf('expenses') >= 0 && C.LIST_KEYS[C.LIST_KEYS.length - 1] === 'expenses');
-  check('버전: APP_VERSION 1.1.23', C.APP_VERSION === '1.1.23', C.APP_VERSION);
+  const ver = String(C.APP_VERSION || '').split('.').map(Number);
+  /* v1.1.24 부터는 새 버전이 더 높다 — 이 검사는 「1.1.23 이상」을 본다. */
+  check('버전: APP_VERSION 1.1.23 이상', ver[0] > 1 || (ver[0] === 1 && (ver[1] > 1 || (ver[1] === 1 && ver[2] >= 23))), C.APP_VERSION);
   check('저장 버전: version 2 유지', C.VERSION === 2);
 
   /* ── 정산 규칙 ─────────────────────────────────────── */
