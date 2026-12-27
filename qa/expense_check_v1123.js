@@ -248,7 +248,7 @@ function main() {
 
   const txt = C.exportText({ settings: { personA: '진현', personB: '자기' }, expenses: payload.data.expenses });
   check('텍스트 백업: 지출 섹션 · 전체 합계', txt.indexOf('【 공용 지출 】') >= 0 && txt.indexOf('전체 합계 ₩ 60,500 · 2건') >= 0, txt.split('\n').filter((l) => l.indexOf('지출') >= 0 || l.indexOf('합계') >= 0).slice(0, 6));
-  check('텍스트 백업: 월 합계와 정산 한 줄', txt.indexOf('2026년 12월 — 합계 ₩ 60,500') >= 0 && txt.indexOf('자기 → 진현 ₩ 17,750') >= 0, txt.split('\n').filter((l) => l.indexOf('2026년 12월') >= 0));
+  check('텍스트 백업: 월 합계 한 줄 (v1.1.26 정산 부채 문구 없음)', txt.indexOf('2026년 12월 — 합계 ₩ 60,500') >= 0 && txt.indexOf(' → ') < 0, txt.split('\n').filter((l) => l.indexOf('2026년 12월') >= 0));
   check('텍스트 백업: 항목 줄(날짜 · 이모지 제목 · [카테고리 · 낸 사람 · 정산])', txt.indexOf('- 2026-12-24 · 🍽️ 저녁 파스타 [식비 · 진현 · 반반] ₩ 48,000') >= 0);
   check('텍스트 백업: 지출 없으면 (없음)', C.exportText({}).indexOf('【 공용 지출 】\n(없음)') >= 0);
 

@@ -239,7 +239,7 @@ function main() {
   ] });
   check('텍스트 백업: custom 줄에 「희연 7,400원」·exclude 줄에 「희연 부담」', txt.indexOf('- 2026-12-04 · 🍽️ 저녁 [식비 · 진현 · 희연 7,400원] ₩ 17,400') >= 0 && txt.indexOf('[기타 · 희연 · 희연 부담] ₩ 9,000') >= 0, txt.split('\n').filter((l) => l.indexOf('- 2026-12-04') >= 0));
   check('텍스트 백업: 반반 줄은 그대로 「진현 · 반반」', txt.indexOf('[카페·간식 · 진현 · 반반] ₩ 10,000') >= 0);
-  check('텍스트 백업: 월 정산 = 희연 → 진현 ₩ 12,400', txt.indexOf('희연 → 진현 ₩ 12,400') >= 0, txt.split('\n').filter((l) => l.indexOf('2026년 12월') >= 0));
+  check('텍스트 백업: 월 줄은 합계만 (v1.1.26 정산 부채 문구 없음)', txt.indexOf('· 2026년 12월 — 합계 ₩ 36,400') >= 0 && txt.indexOf(' → ') < 0, txt.split('\n').filter((l) => l.indexOf('2026년 12월') >= 0));
 
   const failed = results.filter((r) => !r.ok);
   console.log('\n결과: ' + (results.length - failed.length) + '/' + results.length + ' 통과 · 실패 ' + failed.length);
