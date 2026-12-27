@@ -1,10 +1,11 @@
 /* 우리 둘 · 커플 다이어리 — 오프라인 우선 서비스 워커 (상대 경로 ./)
+   v1.1.25 — 공용 지출 정산 4종(반반 · 나 · 상대 · 특정 금액) · 총 지출·각자 낸 금액 한눈에.
    v1.1.24 — 공용 지출 카테고리 관리(추가·이름/색 변경·삭제 → 기타로 이동) · expenseCategories 를 couple_state.data 에 함께 저장.
    v1.1.23 — 공용 지출 탭(월간 마감 카드·빠른 입력·이번 달 목록·월별 추이) · expenses 를 couple_state.data 에 함께 저장.
    v1.1.22 — D-day 카드와 '다가오는 기념일' 나란히(2열) · 달력 한 달 전체가 폰 한 화면에.
    v1.1.21 — Pretendard Variable 자가호스팅: fonts/pretendard-variable.css 를 미리 받고,
    woff2 조각은 화면에 나온 글자의 범위(unicode-range)만 브라우저가 요청할 때마다 아래 fetch 핸들러가 캐시한다. */
-const CACHE = 'couple-diary-v1.1.24';
+const CACHE = 'couple-diary-v1.1.25';
 const ASSETS = [
   './',
   './index.html',

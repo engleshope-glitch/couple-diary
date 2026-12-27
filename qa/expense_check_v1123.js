@@ -71,7 +71,9 @@ function main() {
     C.EXPENSE_CATS.map((c) => c.label).join('|') === '식비|카페·간식|데이트|여행|선물|기타', C.EXPENSE_CATS.map((c) => c.label));
   check('카테고리: 색은 기존 CAT_PALETTE id 만 쓴다', C.EXPENSE_CATS.every((c) => C.CAT_PALETTE_IDS.indexOf(c.color) >= 0), C.EXPENSE_CATS.map((c) => c.color));
   check('카테고리: 모르는 키는 기타', C.expenseCat('nope').key === 'etc' && C.expenseCat('cafe').label === '카페·간식');
-  check('정산 옵션: 반반 · 전액 상대 · 정산 제외', C.EXPENSE_SPLITS.map((s) => s.key).join(',') === 'half,other,exclude' && C.EXPENSE_SPLITS.map((s) => s.label).join(',') === '반반,전액 상대,정산 제외', C.EXPENSE_SPLITS);
+  check('정산 옵션(저장값): 반반 · 상대 전액 · 정산 제외 · 특정 금액', C.EXPENSE_SPLITS.map((s) => s.key).join(',') === 'half,other,exclude,custom' && C.EXPENSE_SPLITS.map((s) => s.label).join(',') === '반반,상대 전액,정산 제외,특정 금액', C.EXPENSE_SPLITS);
+  /* v1.1.25 · 화면 버튼 4종 */
+  check('정산 버튼(v1.1.25): 반반 · 나 · 상대 · 특정 금액', C.EXPENSE_SPLIT_OPTIONS.map((s) => s.key).join(',') === 'half,me,you,custom' && C.EXPENSE_SPLIT_OPTIONS.map((s) => s.label).join(',') === '반반,나,상대,특정 금액', C.EXPENSE_SPLIT_OPTIONS);
   check('정산 옵션: 모르는 키는 반반', C.expenseSplit('zzz').key === 'half');
   check('목록 키: LIST_KEYS 에 expenses 포함', C.LIST_KEYS.indexOf('expenses') >= 0 && C.LIST_KEYS[C.LIST_KEYS.length - 1] === 'expenses');
   const ver = String(C.APP_VERSION || '').split('.').map(Number);
