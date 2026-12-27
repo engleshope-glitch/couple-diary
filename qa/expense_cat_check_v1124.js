@@ -64,6 +64,8 @@ function main() {
   const ex = (o) => Object.assign({
     id: 'ex-1', date: '2026-12-24', amount: 48000, title: '저녁 파스타',
     cat: 'food', payer: 'a', split: 'half', memo: '',
+    /* 시각을 고정해 normalizeData 가 지금 시각(ms)을 찍어 같은 내용 서명이 흔⊙는 일을 막는다. */
+    createdAt: '2026-12-26T01:00:00.000Z', updatedAt: '2026-12-26T01:00:00.000Z',
   }, o || {});
   const T0 = '2026-12-26T01:00:00.000Z';
   const T1 = '2026-12-26T02:00:00.000Z';
@@ -74,7 +76,9 @@ function main() {
   const labels = (cats) => cats.map((c) => c.label).join('|');
 
   /* ── 버전 · 기본값 시딩 ─────────────────────────────── */
-  check('버전: APP_VERSION 1.1.24', C.APP_VERSION === '1.1.24', C.APP_VERSION);
+  const ver24 = String(C.APP_VERSION || '').split('.').map(Number);
+  /* v1.1.25 부터는 새 버전이 더 높다 — 이 검사는 「1.1.24 이상」을 본다. */
+  check('버전: APP_VERSION 1.1.24 이상', ver24[0] > 1 || (ver24[0] === 1 && (ver24[1] > 1 || (ver24[1] === 1 && ver24[2] >= 24))), C.APP_VERSION);
   check('저장 버전: version 2 유지', C.VERSION === 2);
   check('상수: 이름 12자 · 최대 20개 · 기본 이모지 🏷️', C.EXPENSE_CAT_NAME_MAX === 12 && C.EXPENSE_CAT_MAX === 20 && C.EXPENSE_CAT_EMOJI === '🏷️');
 
@@ -215,7 +219,7 @@ function main() {
   check('삭제: 새로 만든 카테고리도 같은 규칙(지출 1건 → 기타)', rmC.ok && rmC.moved === 1 && dCustom.expenses[1].cat === 'etc' && dCustom.tombstones[addC.cat.id] === T4, rmC);
 
   /* ── 병합 · tombstone ───────────────────────────────── */
-  const baseDoc = { expenses: [ex({ id: 'e1', cat: 'food', updatedAt: T0 }), ex({ id: 'e2', cat: 'cafe', updatedAt: T0 })] };
+  const baseDoc = { meta: { createdAt: T0, updatedAt: T0, settingsUpdatedAt: T0 }, expenses: [ex({ id: 'e1', cat: 'food', updatedAt: T0 }), ex({ id: 'e2', cat: 'cafe', updatedAt: T0 })] };
   const devA = C.normalizeData(baseDoc);
   const devB = C.normalizeData(baseDoc);
   const addB = C.expenseCatAdd(devB, '반려동물', 'mint', T1);
