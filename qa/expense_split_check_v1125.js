@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 /*
- * 우리 둘 v1.1.25 — 공용 지출 정산 4종(반반 · 나 · 상대 · 특정 금액) 규칙 검사
+ * 우리 둘 v1.1.25~1.1.26 — 공용 지출 「누가 냈나요?」 4버튼(반반 · 나 · 상대 · 특정 금액) 규칙 검사
  *
  *   node qa/expense_split_check_v1125.js
  *
  * index.html 의 `CoupleCore` 블록만 그대로 떼어 내 Node 에서 돌린다(브라우저·네트워크 없이).
+ * v1.1.26 에서 낸 사람 선택칸이 없어지고 「누가 냈나요?」 4버튼만 고르게 바뀌어 입력·저장 규칙을 맞췄다.
  *
  * 확인하는 것
- *   · 버전 1.1.25 · 정산 버튼 4종(반반 · 나 · 상대 · 특정 금액) · 저장값(half/other/exclude/custom)
- *   · 「나 / 상대」 ↔ 저장값 변환 — 낸 사람(진현/희연) × 이 기기(me=a/b) 4조합 왕복
+ *   · 버전 1.1.25 이상 · 정산 버튼 4종(반반 · 나 · 상대 · 특정 금액) · 저장값(half/other/exclude/custom)
+ *   · 4버튼 → 저장 { payer, split } × 이 기기(me=a/b) · 수정 모달 신규·옛 기록 열기 왕복
  *   · 특정 금액(custom) 정산 — 0 · 일부 · 전액 · 홀수 · otherShare 없음 · 넘침 보정, 두 낸 사람 모두
- *   · 특정 금액 입력 ↔ 저장값(otherShare) 변환 · 미리보기 나눔(payerShare + otherShare = amount)
- *   · 입력 검증 — 빈 값 · 숫자 아님 · 총액 초과 · 금액 0 · 0원/총액 허용
+ *   · 특정 금액 입력(내가 낸 금액) ↔ 저장값(otherShare) 변환 · 미리보기 나눔(payerShare + otherShare = amount)
+ *   · 입력 검증 — 빈 값 · 숫자 아님 · 음수 · 총액 초과 · 금액 0 · 0원/총액 허용
  *   · 목록·텍스트 정산 문구(반반 / 진현 부담 / 희연 7,400원)
  *   · 월 합계(sumMonth) — 4종 섞음 · 두 낸 사람 · 부담액 합 = 총액
  *   · normalizeData — custom 보존·보정 · old half/other/exclude 그대로(하위 호환) · 두 번 해도 같음
- *   · 수정 왕복(낸 사람 바꿔도 부담 그대로) · 병합 · 백업/복원 · 텍스트 내보내기
+ *   · 수정 왕복 · 병합 · 백업/복원 · 텍스트 내보내기
  */
 'use strict';
 
@@ -68,7 +69,8 @@ function main() {
   const S = { personA: '진현', personB: '희연' };
 
   /* ── 버전 · 옵션 ─────────────────────────────────────── */
-  check('버전: APP_VERSION 1.1.25', C.APP_VERSION === '1.1.25', C.APP_VERSION);
+  const ver = String(C.APP_VERSION || '').split('.').map(Number);
+  check('버전: APP_VERSION 1.1.25 이상', ver[0] > 1 || (ver[0] === 1 && (ver[1] > 1 || (ver[1] === 1 && ver[2] >= 25))), C.APP_VERSION);
   check('저장 버전: version 2 유지', C.VERSION === 2);
   check('정산 버튼 4종: 반반 · 나 · 상대 · 특정 금액',
     C.EXPENSE_SPLIT_OPTIONS.map((s) => s.key).join(',') === 'half,me,you,custom' &&
@@ -79,22 +81,28 @@ function main() {
   check('expSplitIntent: 4가지 버튼 값 그대로', ['half', 'me', 'you', 'custom'].every((k) => C.expSplitIntent(k) === k));
   check('expenseSplit: 모르는 저장값은 반반', C.expenseSplit('zzz').key === 'half' && C.expenseSplit('custom').label === '특정 금액');
 
-  /* ── 「나 / 상대」 ↔ 저장값 (낸 사람 × 이 기기 4조합) ───────── */
-  check('나: 내가 냈고 내가 부담 → exclude (정산 0)', C.expenseSplitCanon('me', 'a', 'a') === 'exclude' && C.expenseSplitCanon('me', 'b', 'b') === 'exclude');
-  check('나: 상대가 냈고 내가 부담 → other (내가 낸 사람에게 전액)', C.expenseSplitCanon('me', 'b', 'a') === 'other' && C.expenseSplitCanon('me', 'a', 'b') === 'other');
-  check('상대: 내가 냈고 상대 부담 → other (상대가 나에게 전액)', C.expenseSplitCanon('you', 'a', 'a') === 'other' && C.expenseSplitCanon('you', 'b', 'b') === 'other');
-  check('상대: 상대가 냈고 상대 부담 → exclude (정산 0)', C.expenseSplitCanon('you', 'b', 'a') === 'exclude' && C.expenseSplitCanon('you', 'a', 'b') === 'exclude');
-  check('반반 · 특정 금액은 낸 사람·기기와 무관', C.expenseSplitCanon('half', 'a', 'a') === 'half' && C.expenseSplitCanon('half', 'b', 'a') === 'half' && C.expenseSplitCanon('custom', 'b', 'a') === 'custom');
-  check('되돌리기: 저장값 → 버튼 (exclude · other × 4조합)',
-    C.expenseSplitIntent('exclude', 'a', 'a') === 'me' && C.expenseSplitIntent('exclude', 'b', 'a') === 'you' &&
-    C.expenseSplitIntent('other', 'a', 'a') === 'you' && C.expenseSplitIntent('other', 'b', 'a') === 'me' &&
-    C.expenseSplitIntent('exclude', 'b', 'b') === 'me' && C.expenseSplitIntent('other', 'a', 'b') === 'me' &&
-    C.expenseSplitIntent('exclude', 'a', 'b') === 'you' && C.expenseSplitIntent('other', 'b', 'b') === 'you' &&
-    C.expenseSplitIntent('half', 'a', 'a') === 'half' && C.expenseSplitIntent('custom', 'a', 'a') === 'custom');
-  for (const payer of ['a', 'b']) for (const me of ['a', 'b']) for (const intent of ['half', 'me', 'you', 'custom']) {
-    const back = C.expenseSplitIntent(C.expenseSplitCanon(intent, payer, me), payer, me);
-    check(`왕복 ${intent} · 낸 사람 ${payer} · 나 ${me}`, back === intent, back);
+  /* ── 「누가 냈나요?」 4버튼 → 저장 { payer, split } (이 기기 me=a/b) ───── */
+  const sv = (intent, me) => C.expenseSplitSave(intent, me);
+  const sa = sv('half', 'a'), sb = sv('half', 'b');
+  check('반반: me=a → payer a · split half', sa.payer === 'a' && sa.split === 'half', sa);
+  check('반반: me=b → payer b · split half', sb.payer === 'b' && sb.split === 'half', sb);
+  check('나: me=a → payer a · split exclude', sv('me', 'a').payer === 'a' && sv('me', 'a').split === 'exclude', sv('me', 'a'));
+  check('나: me=b → payer b · split exclude', sv('me', 'b').payer === 'b' && sv('me', 'b').split === 'exclude', sv('me', 'b'));
+  check('상대: me=a → payer b · split exclude', sv('you', 'a').payer === 'b' && sv('you', 'a').split === 'exclude', sv('you', 'a'));
+  check('상대: me=b → payer a · split exclude', sv('you', 'b').payer === 'a' && sv('you', 'b').split === 'exclude', sv('you', 'b'));
+  check('특정 금액: me=a → payer a · split custom', sv('custom', 'a').payer === 'a' && sv('custom', 'a').split === 'custom', sv('custom', 'a'));
+  check('특정 금액: me=b → payer b · split custom', sv('custom', 'b').payer === 'b' && sv('custom', 'b').split === 'custom', sv('custom', 'b'));
+  check('expenseSplitCanon: 4버튼 × me=a/b', C.expenseSplitCanon('half', 'a') === 'half' && C.expenseSplitCanon('me', 'a') === 'exclude' && C.expenseSplitCanon('you', 'a') === 'exclude' && C.expenseSplitCanon('custom', 'b') === 'custom');
+  for (const me of ['a', 'b']) for (const intent of ['half', 'me', 'you', 'custom']) {
+    const s = sv(intent, me);
+    check(`저장 왕복 ${intent} · me=${me} → 수정 모달에서 같은 버튼`, C.expenseSplitEditIntent(s.split, s.payer, me) === intent, C.expenseSplitEditIntent(s.split, s.payer, me));
   }
+  check('수정 모달 열기: 옛 other 는 부담하는 쪽으로 (진현 기기)',
+    C.expenseSplitEditIntent('other', 'a', 'a') === 'you' && C.expenseSplitEditIntent('other', 'b', 'a') === 'me' &&
+    C.expenseSplitEditIntent('exclude', 'a', 'a') === 'me' && C.expenseSplitEditIntent('exclude', 'b', 'a') === 'you', 'a');
+  check('수정 모달 열기: 옛 other/exclude (희연 기기)',
+    C.expenseSplitEditIntent('other', 'a', 'b') === 'me' && C.expenseSplitEditIntent('other', 'b', 'b') === 'you' &&
+    C.expenseSplitEditIntent('exclude', 'a', 'b') === 'you' && C.expenseSplitEditIntent('exclude', 'b', 'b') === 'me', 'b');
 
   /* ── 정산 규칙 — 기존 3종 그대로 ───────────────────── */
   check('반반: A가 48,000 → +24,000', C.expenseDelta(ex({ amount: 48000, payer: 'a', split: 'half' })) === 24000);
@@ -119,24 +127,25 @@ function main() {
   const sh2 = C.expenseCustomShares(17400, 99999);
   check('나눔: 넘치면 총액에서 멈춘다 (payerShare 0)', sh2.payerShare === 0 && sh2.otherShare === 17400, sh2);
 
-  /* ── 특정 금액 입력 ↔ 저장값(otherShare) ─────────────── */
-  check('입력: 진현(나) 낸 돈 → 화면 「희연 부담 금액」이 그대로 otherShare', C.expenseCustomToOtherShare(7400, 17400, 'a', 'a') === 7400 && C.expenseCustomFromOtherShare(7400, 17400, 'a', 'a') === 7400);
-  check('입력: 희연(상대) 낸 돈 → 화면 「희연 부담 금액」 10,000 이면 otherShare = 7,400', C.expenseCustomToOtherShare(10000, 17400, 'b', 'a') === 7400 && C.expenseCustomFromOtherShare(7400, 17400, 'b', 'a') === 10000);
-  check('입력: 희연 기기(나=희연) · 희연이 냄 → 「진현 부담」이 그대로 otherShare', C.expenseCustomToOtherShare(7400, 17400, 'b', 'b') === 7400 && C.expenseCustomFromOtherShare(7400, 17400, 'b', 'b') === 7400);
-  check('입력: 희연 기기 · 진현이 냄 → 「진현 부담」 10,000 이면 otherShare 7,400', C.expenseCustomToOtherShare(10000, 17400, 'a', 'b') === 7400 && C.expenseCustomFromOtherShare(7400, 17400, 'a', 'b') === 10000);
-  check('입력 변환: 0 ~ 총액 밖은 보정', C.expenseCustomToOtherShare(-1, 17400, 'a', 'a') === 0 && C.expenseCustomToOtherShare(99999, 17400, 'a', 'a') === 17400 && C.expenseCustomToOtherShare(99999, 17400, 'b', 'a') === 0);
+  /* ── 특정 금액 입력(내가 낸 금액) ↔ 저장값(otherShare) ─────────── */
+  check('입력: 진현 기기(me=a) · 내가 낸 금액 10,000 → otherShare 7,400', C.expenseCustomToOtherShare(10000, 17400, 'a', 'a') === 7400 && C.expenseCustomFromOtherShare(7400, 17400, 'a', 'a') === 10000);
+  check('입력: 희연 기기(me=b) · 내가 낸 금액 10,000 → otherShare 7,400', C.expenseCustomToOtherShare(10000, 17400, 'b', 'b') === 7400 && C.expenseCustomFromOtherShare(7400, 17400, 'b', 'b') === 10000);
+  check('옛 기록 읽기: payer 가 상대(b) · 진현 기기 → 내 몫 = otherShare 그대로', C.expenseCustomFromOtherShare(7400, 17400, 'b', 'a') === 7400 && C.expenseCustomToOtherShare(7400, 17400, 'b', 'a') === 7400);
+  check('입력 변환: 0 ~ 총액 밖은 보정', C.expenseCustomToOtherShare(-1, 17400, 'a', 'a') === 17400 && C.expenseCustomToOtherShare(99999, 17400, 'a', 'a') === 0 && C.expenseCustomToOtherShare(99999, 17400, 'b', 'a') === 17400);
 
   /* ── 입력 검증 ──────────────────────────────────────── */
   const vEmpty = C.expenseCustomValidate('', 17400);
-  check('검증: 빈 값 → error', vEmpty.ok === false && vEmpty.error === '상대 부담 금액을 넣어 주세요', vEmpty);
+  check('검증: 빈 값 → error', vEmpty.ok === false && vEmpty.error === '낸 금액을 넣어 주세요', vEmpty);
   const vNan = C.expenseCustomValidate('abc', 17400);
   check('검증: 숫자 아님 → error', vNan.ok === false && vNan.error === '숫자만 넣어 주세요', vNan);
   const vOver = C.expenseCustomValidate('17,401', 17400);
-  check('검증: 총액 초과 → error (총액 안내)', vOver.ok === false && vOver.error.indexOf('총액') >= 0 && vOver.error.indexOf('17,400') >= 0, vOver);
+  check('검증: 총액 초과 → error «총액보다 클 수 없어요»', vOver.ok === false && vOver.error === '총액보다 클 수 없어요', vOver);
+  const vNeg = C.expenseCustomValidate('-100', 17400);
+  check('검증: 음수 → error «0~총액 사이 금액을 입력해 주세요»', vNeg.ok === false && vNeg.error === '0~총액 사이 금액을 입력해 주세요', vNeg);
   const vEdge = C.expenseCustomValidate('17,400', 17400);
   check('검증: 총액과 같은 값(전액) → 통과', vEdge.ok === true && vEdge.value === 17400, vEdge);
   const vZero = C.expenseCustomValidate('0', 17400);
-  check('검증: 0원 → 통과 (낸 사람 전액)', vZero.ok === true && vZero.value === 0, vZero);
+  check('검증: 0원 → 통과 (상대 전액)', vZero.ok === true && vZero.value === 0, vZero);
   const vWon = C.expenseCustomValidate('₩ 7,400원', 17400);
   check('검증: ₩·원·콤마가 섞여도 숫자만 읽는다', vWon.ok === true && vWon.value === 7400, vWon);
   const vNoAmt = C.expenseCustomValidate('5000', 0);
@@ -194,14 +203,20 @@ function main() {
   const n2 = C.normalizeData(JSON.parse(JSON.stringify(n)));
   check('정규화: 두 번 해도 같다', JSON.stringify(n2.expenses) === JSON.stringify(n.expenses));
 
-  /* ── 수정 왕복 — 낸 사람을 바꿔도 부담은 그대로 ───────── */
+  /* ── 수정 왕복 — 부담이 그대로 ───────── */
   const orig = { amount: 17400, payer: 'a', split: 'custom', otherShare: 7400 };
-  const seenIntent = C.expenseSplitIntent(orig.split, orig.payer, 'a');
-  const seenEntered = C.expenseCustomFromOtherShare(orig.otherShare, orig.amount, orig.payer, 'a');
-  const changed = { payer: 'b', split: C.expenseSplitCanon(seenIntent, 'b', 'a'), otherShare: C.expenseCustomToOtherShare(seenEntered, orig.amount, 'b', 'a') };
-  check('수정: 진현이 낸 기록 → 낸 사람을 희연으로 바꿔도 각자 부담 그대로', changed.payer === 'b' && changed.split === 'custom' && changed.otherShare === 10000 && C.expenseCustomShares(orig.amount, changed.otherShare).otherShare === 10000, changed);
-  check('수정: 같은 기록의 부담은 그대로 — 희연이 냈다면 진현이 10,000을 희연에게 (±10,000)', C.expenseDelta({ amount: orig.amount, payer: 'a', split: 'custom', otherShare: 7400 }) === 7400 && C.expenseDelta({ amount: orig.amount, payer: 'b', split: 'custom', otherShare: changed.otherShare }) === -10000 && C.sumMonth([{ date: '2026-12-04', amount: orig.amount, cat: 'food', payer: 'b', split: 'custom', otherShare: changed.otherShare }], '2026-12').burdenA === 10000 && C.sumMonth([{ date: '2026-12-04', amount: orig.amount, cat: 'food', payer: 'a', split: 'custom', otherShare: 7400 }], '2026-12').burdenB === 7400);
-  check('수정: custom → 반반으로 바꾸면 otherShare 는 쓰지 않는다', C.expenseSplitCanon('half', 'b', 'a') === 'half');
+  const seenIntent = C.expenseSplitEditIntent(orig.split, orig.payer, 'a');
+  const seenEntered = C.expenseCustomEditValue(orig, 'a');
+  check('수정: 진현 기기 custom(내 몫 10,000 · otherShare 7,400) → 「특정 금액」 10,000', seenIntent === 'custom' && seenEntered === 10000, [seenIntent, seenEntered]);
+  check('수정: 희연 기기에서 같은 기록 → 내 몫 7,400', C.expenseCustomEditValue(orig, 'b') === 7400);
+  const reSaved = C.expenseSplitSave(seenIntent, 'a');
+  const reOther = C.expenseCustomToOtherShare(seenEntered, orig.amount, reSaved.payer, 'a');
+  check('수정: 다시 저장해도 payer=a · split=custom · otherShare 7,400 그대로', reSaved.payer === 'a' && reSaved.split === 'custom' && reOther === 7400, [reSaved, reOther]);
+  const chIntent = 'you';
+  const chSave = C.expenseSplitSave(chIntent, 'a');
+  check('수정: 「상대」로 바꾸면 payer=b · split=exclude (희연 전액 부담)', chSave.payer === 'b' && chSave.split === 'exclude');
+  check('수정: custom → 반반으로 바꾸면 otherShare 는 쓰지 않는다', C.expenseSplitCanon('half', 'a') === 'half');
+  check('수정: 옛 other(진현이 냄) 열면 「상대」 · 저장하면 희연 전액 부담 그대로', C.expenseSplitEditIntent('other', 'a', 'a') === 'you' && C.expenseSplitSave('you', 'a').payer === 'b' && C.expenseSplitSave('you', 'a').split === 'exclude');
 
   /* ── 병합 — custom 항목도 updatedAt 최신 쪽 ───────────── */
   const t1 = '2026-12-24T10:00:00.000Z', t2 = '2026-12-24T11:00:00.000Z';

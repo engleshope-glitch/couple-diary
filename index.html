@@ -845,6 +845,7 @@ details.adv[open] summary:after{content:"▴"}
 .exp-cat-row .chip.exp-cat-manage:active{transform:scale(.97)}
 .exp-field-label{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.01em;margin-bottom:4px;display:block}
 .exp-two{display:grid;grid-template-columns:1fr;gap:8px;min-width:0}
+.exp-two.single{grid-template-columns:1fr}
 .exp-two > div{min-width:0}
 .exp-seg{display:flex;gap:4px;padding:3px;background:var(--card-2);border:1px solid var(--line);border-radius:13px;margin:0}
 .exp-seg button{flex:1;min-width:0;height:34px;border-radius:10px;font-size:12px;font-weight:800;color:var(--muted);display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 4px;transition:background .16s,color .16s}
@@ -1266,20 +1267,13 @@ details.adv[open] summary:after{content:"▴"}
           </div>
           <input type="hidden" id="expCat" value="food">
         </div>
-        <div class="exp-two">
-          <div>
-            <span class="exp-field-label">낸 사람</span>
-            <div class="exp-seg" id="expPayerChips" role="group" aria-label="낸 사람"></div>
-            <input type="hidden" id="expPayer" value="">
-          </div>
-          <div>
-            <span class="exp-field-label">정산</span>
-            <div class="exp-seg" id="expSplitChips" role="group" aria-label="정산 방식"></div>
-            <input type="hidden" id="expSplit" value="half">
-          </div>
+        <div>
+          <span class="exp-field-label">누가 냈나요?</span>
+          <div class="exp-seg" id="expSplitChips" role="group" aria-label="누가 냈나요?"></div>
+          <input type="hidden" id="expSplit" value="half">
         </div>
         <div class="exp-custom" id="expCustomRow" hidden>
-          <label class="exp-custom-lbl" for="expCustom" id="expCustomLabel">상대 부담 금액</label>
+          <label class="exp-custom-lbl" for="expCustom" id="expCustomLabel">내 낸 금액</label>
           <div class="exp-custom-inwrap">
             <input class="field exp-custom-in" id="expCustom" type="text" inputmode="numeric" maxlength="10" placeholder="0" aria-describedby="expCustomPreview expCustomErr">
             <span class="exp-custom-unit" aria-hidden="true">원</span>
@@ -1292,7 +1286,7 @@ details.adv[open] summary:after{content:"▴"}
           <button class="primary-btn" type="submit">＋ 기록</button>
         </div>
         <input class="field" id="expMemo" type="text" placeholder="메모 (선택)" maxlength="120" aria-label="메모">
-        <p class="exp-hint">반반 = 절반씩(홀수 1원은 낸 사람 부담) · 나 = 내가 전액 부담 · 상대 = 상대가 전액 부담 · 특정 금액 = 상대 부담액 직접 입력</p>
+        <p class="exp-hint">반반 = 둘이 절반씩(홀수 1원은 나) · 나 = 내가 냄 · 상대 = 상대가 냄 · 특정 금액 = 내가 낸 금액 직접 입력</p>
       </form>
     </div>
     <div class="card exp-list-card">
@@ -1399,7 +1393,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.25';
+  var APP_VERSION = '1.1.26';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1485,7 +1479,10 @@ var CoupleCore = (function () {
      색은 기존 CAT_PALETTE id 를 그대로 쓴다(새 hex 색 0).
      v1.1.25 · 정산을 화면에서 「반반 · 나 · 상대 · 특정 금액」 4가지로 고른다.
      저장은 기존 half/other/exclude 를 그대로 쓰고(낸 사람 기준 — 백워드 호환),
-     특정 금액만 새로 split:'custom' + otherShare(낸 사람이 아닌 쪽 부담액)로 남긴다. */
+     특정 금액만 새로 split:'custom' + otherShare(낸 사람이 아닌 쪽 부담액)로 남긴다.
+     v1.1.26 · 낸 사람 선택칸을 없애고 「누가 냈나요?」 4버튼만 고른다 — 반반·나·특정 금액은 payer=나(settings.me),
+     상대는 payer=상대 · split:'exclude'. 특정 금액은 「내 낸 금액」을 받아 otherShare = amount − 내가 낸 금액.
+     정산 부채 대신 요약은 총 지출 · 각자 낸(부담한) 금액만. 저장 모양은 v1.1.25 그대로. */
   var EXPENSE_CATS = [
     { key: 'food', label: '식비', emoji: '🍽️', color: 'coral' },
     { key: 'cafe', label: '카페·간식', emoji: '☕', color: 'amber' },
@@ -1499,14 +1496,14 @@ var CoupleCore = (function () {
     { key: 'half', label: '반반', hint: '절반씩 나눠요 · 홀수 1원은 낸 사람이 부담' },
     { key: 'other', label: '상대 전액', hint: '상대가 전액 부담해요 · 낸 사람이 상대에게 전액 받아요' },
     { key: 'exclude', label: '정산 제외', hint: '총액에는 넣고 정산에서는 빼요' },
-    { key: 'custom', label: '특정 금액', hint: '상대 부담액을 직접 입력해요' }
+    { key: 'custom', label: '특정 금액', hint: '내 부담액을 직접 입력해요' }
   ];
   /* 화면 버튼 4개 — 「나 / 상대」는 이 기기를 보는 사람(settings.me) 기준. */
   var EXPENSE_SPLIT_OPTIONS = [
-    { key: 'half', label: '반반', hint: '절반씩 나눠요 · 홀수 1원은 낸 사람이 부담' },
-    { key: 'me', label: '나', hint: '내가 전액 부담해요' },
-    { key: 'you', label: '상대', hint: '상대가 전액 부담해요' },
-    { key: 'custom', label: '특정 금액', hint: '상대 부담액을 직접 입력해요' }
+    { key: 'half', label: '반반', hint: '둘이 절반씩 · 홀수 1원은 낸 사람(나)이 부담' },
+    { key: 'me', label: '나', hint: '내가 전액 냈어요' },
+    { key: 'you', label: '상대', hint: '상대가 전액 냈어요' },
+    { key: 'custom', label: '특정 금액', hint: '내가 낸 금액을 직접 입력해요' }
   ];
   /* v1.1.24 · 지출 카테고리 관리 — 기본 6종에서 출발해 추가·이름/색 변경·삭제를 기억한다.
      기본 6종은 v1.1.23 의 키(food·cafe·date·trip·gift·etc)를 그대로 id 로 써서 기존 지출이 그대로 붙는다.
@@ -1806,6 +1803,21 @@ var CoupleCore = (function () {
     for (var i = 0; i < EXPENSE_SPLIT_OPTIONS.length; i += 1) if (EXPENSE_SPLIT_OPTIONS[i].key === k) return k;
     return 'half';
   }
+  /* v1.1.26 · 「누가 냈나요?」 4버튼(반반 · 나 · 상대 · 특정 금액) → 저장할 { intent, payer, split }.
+     이 기기를 보는 사람(settings.me) 기준 —
+     · 반반 → payer 나 · split 'half' (홀수 1원은 낸 사람 = 나 부담 → 나 ceil · 상대 floor)
+     · 나   → payer 나 · split 'exclude' (내가 전액 부담 · 정산 0)
+     · 상대 → payer 상대 · split 'exclude' (상대가 전액 부담 · 정산 0)
+     · 특정 금액 → payer 나 · split 'custom' (otherShare = amount − 내가 낸 금액) */
+  function expenseSplitSave(intent, meKey) {
+    var k = expSplitIntent(intent);
+    var me = meKey === 'b' ? 'b' : 'a';
+    var other = me === 'a' ? 'b' : 'a';
+    if (k === 'you') return { intent: k, payer: other, split: 'exclude' };
+    if (k === 'custom') return { intent: k, payer: me, split: 'custom' };
+    if (k === 'half') return { intent: k, payer: me, split: 'half' };
+    return { intent: k, payer: me, split: 'exclude' };
+  }
   /* 특정 금액(custom)에서 낸 사람이 아닌 쪽이 부담하는 금액 — 0 ~ amount 밖은 잘라 낸다. */
   function shareNum(v) { return typeof v === 'string' ? parseAmount(v) : num(v, 0); }
   function expenseOtherShare(e) {
@@ -1816,7 +1828,7 @@ var CoupleCore = (function () {
     if (v > amt) v = amt;
     return v;
   }
-  /* 화면의 「나 / 상대」 고르기를 저장값(낸 사람 기준 half/other/exclude/custom)으로, 그 반대로.
+  /* 저장값(낸 사람 기준 half/other/exclude/custom) → 화면의 「나 / 상대 / 특정 금액」 고르기(v1.1.23~25 기록 읽기).
      · exclude = 낸 사람이 전액 부담 · other = 낸 사람이 아닌 쪽이 전액 부담 (v1.1.23 그대로)
      · custom  = 낸 사람이 아닌 쪽이 otherShare 만큼 부담 */
   function expenseSplitIntent(split, payer, meKey) {
@@ -1828,25 +1840,42 @@ var CoupleCore = (function () {
     var meBears = payerBears ? (p === me) : (p !== me);
     return meBears ? 'me' : 'you';
   }
-  function expenseSplitCanon(intent, payer, meKey) {
-    var k = expSplitIntent(intent);
-    if (k === 'custom') return 'custom';
-    if (k === 'half') return 'half';
+  /* v1.1.26 · 정산 버튼 → 저장 split (낸 사람은 expenseSplitSave 가 정한다). */
+  function expenseSplitCanon(intent, meKey) {
+    return expenseSplitSave(intent, meKey).split;
+  }
+  /* 수정 모달에서 저장값을 어느 버튼으로 열지 — 부담하는 쪽을 「나 / 상대」로 고른다.
+     · custom → 특정 금액 · half → 반반
+     · exclude(낸 사람이 전액 부담) → 낸 사람이 나면 「나」, 상대면 「상대」
+     · other(v1.1.23~25 · 낸 사람이 아닌 쪽이 전액 부담) → 내가 부담하면 「나」, 상대가 부담하면 「상대」 */
+  function expenseSplitEditIntent(split, payer, meKey) {
+    if (split === 'custom') return 'custom';
+    if (split === 'half') return 'half';
+    if (split !== 'other' && split !== 'exclude') return 'half';
     var me = meKey === 'b' ? 'b' : 'a';
     var p = payer === 'b' ? 'b' : 'a';
-    var meBears = k === 'me';
-    var payerBears = meBears ? (p === me) : (p !== me);
-    return payerBears ? 'exclude' : 'other';
+    var meBears = split === 'exclude' ? (p === me) : (p !== me);
+    return meBears ? 'me' : 'you';
   }
-  /* 특정 금액 입력값(화면: 상대=나 기준 상대의 부담액) ↔ 저장값 otherShare(낸 사람이 아닌 쪽 부담액). */
-  function expenseCustomToOtherShare(entered, amount, payer, meKey) {
+  /* 수정 모달에서 여는 「내가 낸 금액」 — 저장값 otherShare(낸 사람이 아닌 쪽 부담)에서 내 몫을 되돌린다. */
+  function expenseCustomEditValue(e, meKey) {
+    if (!e || e.split !== 'custom') return 0;
+    var amt = Math.max(0, Math.round(num(e.amount, 0)));
+    var me = meKey === 'b' ? 'b' : 'a';
+    var p = e.payer === 'b' ? 'b' : 'a';
+    return expenseCustomFromOtherShare(e.otherShare, amt, p, me);
+  }
+  /* v1.1.26 · 특정 금액 입력값(화면: 내가 낸 금액 — 이 기기를 보는 사람 기준) ↔ 저장값 otherShare(낸 사람이 아닌 쪽 부담액).
+     새 기록은 항상 payer = 내가 났으므로 otherShare = amount − 내가 낸 금액.
+     옛 기록(payer 가 상대)은 expenseCustomFromOtherShare 가 거꾸로 읽는다. 저장 모양은 v1.1.25 와 100% 같다. */
+  function expenseCustomToOtherShare(myAmount, amount, payer, meKey) {
     var amt = Math.max(0, Math.round(num(amount, 0)));
-    var v = Math.round(shareNum(entered));
+    var v = Math.round(shareNum(myAmount));
     if (!isFinite(v) || v < 0) v = 0;
     if (v > amt) v = amt;
     var me = meKey === 'b' ? 'b' : 'a';
     var p = payer === 'b' ? 'b' : 'a';
-    return p === me ? v : amt - v;
+    return p === me ? amt - v : v;
   }
   function expenseCustomFromOtherShare(otherShare, amount, payer, meKey) {
     var amt = Math.max(0, Math.round(num(amount, 0)));
@@ -1855,7 +1884,7 @@ var CoupleCore = (function () {
     if (v > amt) v = amt;
     var me = meKey === 'b' ? 'b' : 'a';
     var p = payer === 'b' ? 'b' : 'a';
-    return p === me ? v : amt - v;
+    return p === me ? amt - v : v;
   }
   /* 특정 금액을 두 사람 부담액으로 — payerShare + otherShare = amount */
   function expenseCustomShares(amount, otherShare) {
@@ -1865,15 +1894,18 @@ var CoupleCore = (function () {
     if (v > amt) v = amt;
     return { total: amt, otherShare: v, payerShare: amt - v };
   }
-  /* 특정 금액 입력 검증 — 빈 값 · 숫자 아님 · 총액 초과는 저장하지 않는다. */
+  /* 특정 금액 입력 검증(v1.1.26) — 0 <= 내가 낸 금액 <= 총액. 빈 값 · 숫자 아님 · 음수 · 총액 초과는 저장하지 않는다. */
   function expenseCustomValidate(raw, amount) {
     var amt = Math.max(0, Math.round(num(amount, 0)));
     var s = String(raw == null ? '' : raw).trim();
     if (!(amt > 0)) return { ok: false, error: '금액을 먼저 넣어 주세요', value: 0 };
-    if (!s) return { ok: false, error: '상대 부담 금액을 넣어 주세요', value: 0 };
-    if (/[^\d,\s원₩]/.test(s)) return { ok: false, error: '숫자만 넣어 주세요', value: 0 };
-    var n = parseAmount(s);
-    if (n > amt) return { ok: false, error: '총액 ' + formatKrw(amt) + ' 이하로 넣어 주세요', value: n };
+    if (!s) return { ok: false, error: '낸 금액을 넣어 주세요', value: 0 };
+    var neg = /^[-−]/.test(s);
+    var body = neg ? s.slice(1) : s;
+    if (/[^\d,\s원₩]/.test(body) || (neg && !/\d/.test(body))) return { ok: false, error: '숫자만 넣어 주세요', value: 0 };
+    var n = parseAmount(body);
+    if (neg && n > 0) return { ok: false, error: '0~총액 사이 금액을 입력해 주세요', value: -n };
+    if (n > amt) return { ok: false, error: '총액보다 클 수 없어요', value: n };
     return { ok: true, error: '', value: n };
   }
   /* 목록 · 텍스트 백업에 쓰는 짧은 정산 문구 — 반반 / 진현 부담 / 자기 7,400원 */
@@ -3770,6 +3802,7 @@ var CoupleCore = (function () {
     expenseCat: expenseCat, expenseSplit: expenseSplit, expenseMonthOf: expenseMonthOf, expenseDelta: expenseDelta,
     expSplitIntent: expSplitIntent, expenseOtherShare: expenseOtherShare,
     expenseSplitIntent: expenseSplitIntent, expenseSplitCanon: expenseSplitCanon,
+    expenseSplitSave: expenseSplitSave, expenseSplitEditIntent: expenseSplitEditIntent, expenseCustomEditValue: expenseCustomEditValue,
     expenseCustomToOtherShare: expenseCustomToOtherShare, expenseCustomFromOtherShare: expenseCustomFromOtherShare,
     expenseCustomShares: expenseCustomShares, expenseCustomValidate: expenseCustomValidate, expenseSplitText: expenseSplitText,
     sumMonth: sumMonth, monthTrend: monthTrend, sortExpenses: sortExpenses,
@@ -8424,9 +8457,10 @@ var App = (function () {
       var eCat = C.expCatId(C.expenseCat(val('fCat'), state.expenseCategories));
       var eTitle = C.clean(val('fTitle'), 40) || C.expenseCat(eCat, state.expenseCategories).label;
       var meKey = expMeKey();
-      var ePayer = val('fPayer') === 'b' ? 'b' : 'a';
       var eIntent = C.expSplitIntent(val('fSplit'));
-      var eSplit = C.expenseSplitCanon(eIntent, ePayer, meKey);
+      var eSaved = C.expenseSplitSave(eIntent, meKey);
+      var ePayer = eSaved.payer;
+      var eSplit = eSaved.split;
       var eOther = 0;
       if (eSplit === 'custom') {
         var cv = C.expenseCustomValidate(val('fCustom'), eAmount);
@@ -8981,18 +9015,6 @@ var App = (function () {
         return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-act="exp-cat" data-hid="expCat" data-val="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><i class="dot" style="' + C.colorVars(c.color) + '"></i>' + emLabel(c.emoji, c.label) + '</button>';
       }).join('');
     }
-    var payerBox = $('expPayerChips');
-    if (payerBox) {
-      var meKey = state.settings.me === 'b' ? 'b' : 'a';
-      var pcur = val('expPayer');
-      if (pcur !== 'a' && pcur !== 'b') pcur = meKey;
-      var payerHid = $('expPayer'); if (payerHid) payerHid.value = pcur;
-      var pdefs = [['a', state.settings.personA || '진현'], ['b', state.settings.personB || '자기']];
-      payerBox.innerHTML = pdefs.map(function (d) {
-        var on = d[0] === pcur;
-        return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="exp-payer" data-hid="expPayer" data-val="' + d[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(d[1]) + '</button>';
-      }).join('');
-    }
     var splitBox = $('expSplitChips');
     if (splitBox) {
       var scur = C.expSplitIntent(val('expSplit'));
@@ -9008,34 +9030,33 @@ var App = (function () {
   function expPersonNames() {
     return { a: state.settings.personA || '진현', b: state.settings.personB || '자기' };
   }
-  /* 특정 금액 미리보기 — 두 사람 부담액을 이름과 함께 한 줄로: 진현 10,000원 · 자기 7,400원 */
-  function expCustomPreviewText(amount, entered, payer, meKey, names) {
-    var otherShare = C.expenseCustomToOtherShare(entered, amount, payer, meKey);
+  /* 특정 금액 미리보기 — 두 사람 낸(부담한) 금액을 이름과 함께 한 줄로: 진현 10,000원 · 자기 7,400원
+     (v1.1.26 · 입력은 「내가 낸 금액」, 나머지는 총액에서 자동 계산) */
+  function expCustomPreviewText(amount, myAmount, meKey, names) {
+    var otherShare = C.expenseCustomToOtherShare(myAmount, amount, meKey, meKey);
     var sh = C.expenseCustomShares(amount, otherShare);
-    var shareA = payer === 'a' ? sh.payerShare : sh.otherShare;
-    var shareB = payer === 'a' ? sh.otherShare : sh.payerShare;
+    var shareA = meKey === 'a' ? sh.payerShare : sh.otherShare;
+    var shareB = meKey === 'a' ? sh.otherShare : sh.payerShare;
     return names.a + ' ' + C.formatWon(shareA) + '원 · ' + names.b + ' ' + C.formatWon(shareB) + '원';
   }
-  /* 특정 금액 입력칸 공통 — 빠른 입력과 수정 모달 모두 같은 규칙을 쓴다. */
+  /* 특정 금액 입력칸 공통 — 빠른 입력과 수정 모달 모두 같은 규칙을 쓴다 (v1.1.26 · 「{내 이름} 낸 금액」). */
   function syncExpCustom(ids, showErr) {
     var row = $(ids.row), prev = $(ids.prev), err = $(ids.err), lbl = $(ids.label);
     if (!row) return;
     var intent = C.expSplitIntent(val(ids.split));
     var meKey = expMeKey();
-    var pcur = val(ids.payer);
-    var payer = (pcur === 'a' || pcur === 'b') ? pcur : meKey;
     var names = expPersonNames();
     var amount = C.parseAmount(val(ids.amount));
     var raw = val(ids.custom);
     var blank = String(raw).trim() === '';
     row.hidden = intent !== 'custom';
     if (intent !== 'custom') return;
-    var otherName = meKey === 'a' ? names.b : names.a;
-    if (lbl) lbl.textContent = otherName + ' 부담 금액';
+    var meName = meKey === 'a' ? names.a : names.b;
+    if (lbl) lbl.textContent = meName + ' 낸 금액';
     if (prev) {
       if (!(amount > 0)) { prev.textContent = '금액을 먼저 넣으면 자동으로 나뉘어요'; prev.classList.add('muted'); }
-      else if (blank) { prev.textContent = '상대 부담 금액을 넣으면 자동으로 계산돼요'; prev.classList.add('muted'); }
-      else { prev.textContent = expCustomPreviewText(amount, C.parseAmount(raw), payer, meKey, names); prev.classList.remove('muted'); }
+      else if (blank) { prev.textContent = '낸 금액을 넣으면 자동으로 계산돼요'; prev.classList.add('muted'); }
+      else { prev.textContent = expCustomPreviewText(amount, C.parseAmount(raw), meKey, names); prev.classList.remove('muted'); }
     }
     if (err) {
       var msg = '';
@@ -9046,10 +9067,10 @@ var App = (function () {
     }
   }
   function renderExpenseCustom(showErr) {
-    syncExpCustom({ row: 'expCustomRow', label: 'expCustomLabel', prev: 'expCustomPreview', err: 'expCustomErr', split: 'expSplit', payer: 'expPayer', amount: 'expAmount', custom: 'expCustom' }, showErr);
+    syncExpCustom({ row: 'expCustomRow', label: 'expCustomLabel', prev: 'expCustomPreview', err: 'expCustomErr', split: 'expSplit', amount: 'expAmount', custom: 'expCustom' }, showErr);
   }
   function syncModalExpenseCustom(showErr) {
-    syncExpCustom({ row: 'fSplitCustomRow', label: 'fCustomLabel', prev: 'fCustomPreview', err: 'fCustomErr', split: 'fSplit', payer: 'fPayer', amount: 'fAmount', custom: 'fCustom' }, showErr);
+    syncExpCustom({ row: 'fSplitCustomRow', label: 'fCustomLabel', prev: 'fCustomPreview', err: 'fCustomErr', split: 'fSplit', amount: 'fAmount', custom: 'fCustom' }, showErr);
   }
   function renderExpenseCard() {
     var box = $('expCard');
@@ -9061,16 +9082,6 @@ var App = (function () {
     var nameB = state.settings.personB || '자기';
     var s = C.sumMonth(state.expenses, ym, state.expenseCategories);
     var sub = s.count ? ('지출 ' + s.count + '건') : '이번 달 기록이 아직 없어요';
-    var settle;
-    if (!s.count) {
-      settle = '<div class="exp-settle muted" aria-live="polite"><span class="em">💸</span><span>이번 달 첫 지출을 기록해 보세요</span></div>';
-    } else if (s.netA > 0) {
-      settle = '<div class="exp-settle" aria-live="polite"><span class="em">💸</span><span>' + esc(nameB) + ' → ' + esc(nameA) + ' <b>' + esc(C.formatKrw(s.netA)) + '</b> 보내면 정산 끝</span></div>';
-    } else if (s.netA < 0) {
-      settle = '<div class="exp-settle" aria-live="polite"><span class="em">💸</span><span>' + esc(nameA) + ' → ' + esc(nameB) + ' <b>' + esc(C.formatKrw(-s.netA)) + '</b> 보내면 정산 끝</span></div>';
-    } else {
-      settle = '<div class="exp-settle" aria-live="polite"><span class="em">🤝</span><span>정산할 금액이 없어요</span></div>';
-    }
     var cap = ym === nowYm ? '이번 달' : (y + '년 ' + (m0 + 1) + '월');
     box.innerHTML =
       '<div class="exp-head">' +
@@ -9088,10 +9099,9 @@ var App = (function () {
       '<div class="exp-total-sub">' + esc(sub) + '</div>' +
       '<div class="exp-rule"></div>' +
       '<div class="exp-paid">' +
-        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + ' 낸 금액</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.paidA)) + '</div></div>' +
-        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + ' 낸 금액</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.paidB)) + '</div></div>' +
-      '</div>' +
-      '<div style="height:10px"></div>' + settle;
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + ' 낸 금액</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenA)) + '</div></div>' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + ' 낸 금액</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenB)) + '</div></div>' +
+      '</div>';
   }
   function renderExpenseList() {
     var ym = expMonth();
@@ -9156,9 +9166,10 @@ var App = (function () {
     var title = C.clean(val('expTitle'), 40) || C.expenseCat(cat, state.expenseCategories).label;
     var date = C.parseDateKey(val('expDate')) || today();
     var meKey = expMeKey();
-    var payer = val('expPayer') === 'b' ? 'b' : (val('expPayer') === 'a' ? 'a' : meKey);
     var intent = C.expSplitIntent(val('expSplit'));
-    var split = C.expenseSplitCanon(intent, payer, meKey);
+    var saved = C.expenseSplitSave(intent, meKey);
+    var payer = saved.payer;
+    var split = saved.split;
     var otherShare = 0;
     if (intent === 'custom') {
       var cv = C.expenseCustomValidate(val('expCustom'), amount);
@@ -9195,10 +9206,10 @@ var App = (function () {
     var curCat = C.expCatId(C.expenseCat(cur.cat, cats));
     var nameA = state.settings.personA || '진현';
     var nameB = state.settings.personB || '자기';
-    /* 저장값(낸 사람 기준) → 화면의 「나 / 상대 / 특정 금액」 고르기 */
-    var curIntent = e ? C.expenseSplitIntent(e.split, cur.payer, meKey) : 'half';
-    var entered = (e && e.split === 'custom') ? C.expenseCustomFromOtherShare(e.otherShare, e.amount, cur.payer, meKey) : 0;
-    var otherName = meKey === 'a' ? nameB : nameA;
+    /* 저장값 → 화면의 「반반 / 나 / 상대 / 특정 금액」 고르기 (v1.1.26 · 부담하는 쪽 기준) */
+    var curIntent = e ? C.expenseSplitEditIntent(e.split, cur.payer, meKey) : 'half';
+    var entered = e ? C.expenseCustomEditValue(e, meKey) : 0;
+    var meName = meKey === 'a' ? nameA : nameB;
     var splitOpts = C.EXPENSE_SPLIT_OPTIONS.map(function (s) { return { value: s.key, label: esc(s.label) }; });
     var body = '<div class="field-grid">' +
         '<div class="field-row"><label for="fAmount">금액</label><input class="field exp-amount" id="fAmount" type="text" inputmode="numeric" maxlength="10" value="' + esc(e ? C.formatWon(e.amount) : '') + '" placeholder="0"></div>' +
@@ -9206,11 +9217,10 @@ var App = (function () {
       '</div>' +
       inputRow('항목명', 'fTitle', cur.title, { placeholder: '예: 저녁 파스타', maxlength: 40 }) +
       '<div class="field-row"><label>카테고리</label>' + picker('fCat', cats.map(function (c) { return { value: c.id, label: emLabel(c.emoji, c.label) }; }), curCat) + '</div>' +
-      '<div class="field-row"><label>낸 사람</label>' + picker('fPayer', [{ value: 'a', label: esc(nameA) }, { value: 'b', label: esc(nameB) }], cur.payer) + '</div>' +
-      '<div class="field-row"><label>정산</label>' + picker('fSplit', splitOpts, curIntent) + '</div>' +
+      '<div class="field-row"><label>누가 냈나요?</label>' + picker('fSplit', splitOpts, curIntent) + '</div>' +
       '<div class="field-row" id="fSplitCustomRow"' + (curIntent === 'custom' ? '' : ' hidden') + '>' +
-        '<label for="fCustom" id="fCustomLabel">' + esc(otherName) + ' 부담 금액</label>' +
-        '<input class="field exp-amount" id="fCustom" type="text" inputmode="numeric" maxlength="10" value="' + esc(entered ? C.formatWon(entered) : '') + '" placeholder="0" aria-describedby="fCustomPreview fCustomErr">' +
+        '<label for="fCustom" id="fCustomLabel">' + esc(meName) + ' 낸 금액</label>' +
+        '<input class="field exp-amount" id="fCustom" type="text" inputmode="numeric" maxlength="10" value="' + esc((e && curIntent === 'custom') ? C.formatWon(entered) : '') + '" placeholder="0" aria-describedby="fCustomPreview fCustomErr">' +
         '<p class="exp-custom-prev" id="fCustomPreview" aria-live="polite"></p>' +
         '<p class="exp-custom-err" id="fCustomErr" role="alert" hidden></p>' +
       '</div>' +
@@ -9392,7 +9402,6 @@ var App = (function () {
     'del-note': function (el) { confirmModal('메모 삭제', '이 메모를 지울까요?', '삭제', 'delete', el.getAttribute('data-id')); },
     /* v1.1.23 · 공용 지출 */
     'exp-cat': function (el) { pickOneExp(el); },
-    'exp-payer': function (el) { pickOneExp(el); renderExpenseCustom(false); },
     'exp-split': function (el) { pickOneExp(el); renderExpenseCustom(false); },
     'exp-month-prev': function () { shiftExpMonth(-1); },
     'exp-month-next': function () { shiftExpMonth(1); },
@@ -9467,7 +9476,7 @@ var App = (function () {
       }
       if (target) { var hid = $(target); if (hid) hid.value = el.getAttribute('data-val') || ''; }
       /* v1.1.25 · 지출 수정 모달 — 낸 사람·정산을 바꾸면 특정 금액 입력칸과 미리보기를 맞춘다. */
-      if (target === 'fSplit' || target === 'fPayer') syncModalExpenseCustom(false);
+      if (target === 'fSplit') syncModalExpenseCustom(false);
     },
     /* v1.1.4 · 담당 칩 다중 토글 — 누를 때마다 켜고 끈다. */
     'pick-multi': function (el) {
