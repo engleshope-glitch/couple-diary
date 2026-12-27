@@ -186,6 +186,11 @@ function main() {
   const vNo = C.expenseCustomValidate('1000', 0);
   check('검증: 총액 0 → «금액을 먼저 넣어 주세요»', vNo.ok === false && vNo.error === '금액을 먼저 넣어 주세요', vNo);
 
+  /* ── 텍스트 백업: 정산 부채 문구 없음 ───────────────── */
+  const txt26 = C.exportText({ settings: S, expenses: [save('half', 'a', 17400)] });
+  const monthLine = txt26.split('\n').filter((l) => l.indexOf('2026년 12월') >= 0)[0] || '';
+  check('텍스트 백업: 월 줄은 합계만 — 정산 화살표 없음', txt26.indexOf(' → ') < 0 && monthLine.indexOf('— 합계 ₩ 17,400') >= 0, monthLine);
+
   /* ── 달 합계: 진현 + 희연 = 총 지출 ──────────────────── */
   const month = [
     save('half', 'a', 30000),                 // 진현 15,000 · 희연 15,000

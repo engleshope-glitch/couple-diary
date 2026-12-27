@@ -3690,10 +3690,8 @@ var CoupleCore = (function () {
         if (ym !== lastYm) {
           lastYm = ym;
           var sm = sumMonth(s.expenses, ym);
-          var settle = '';
-          if (sm.netA > 0) settle = ' · ' + (s.settings.personB || '상대') + ' → ' + (s.settings.personA || '나') + ' ' + formatKrw(sm.netA);
-          else if (sm.netA < 0) settle = ' · ' + (s.settings.personA || '나') + ' → ' + (s.settings.personB || '상대') + ' ' + formatKrw(-sm.netA);
-          lines.push('· ' + ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월 — 합계 ' + formatKrw(sm.total) + settle);
+          /* v1.1.26 · 정산 부채 줄 제거 — 월 줄은 합계만 (각자 낸 금액은 요약 카드에서) */
+          lines.push('· ' + ym.slice(0, 4) + '년 ' + (+ym.slice(5, 7)) + '월 — 합계 ' + formatKrw(sm.total));
         }
         var ec = expenseCat(e.cat, s.expenseCategories);
         var spLabel = expenseSplitText(e, s.settings);
