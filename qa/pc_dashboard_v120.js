@@ -5,7 +5,7 @@
  *   node qa/pc_dashboard_v120.js
  *
  * 확인하는 것
- *   · 버전 1.2.0 · sw.js 캐시 couple-diary-v1.2.0 · README v1.2.0
+ *   · 버전 1.2.1 · sw.js 캐시 couple-diary-v1.2.1 · README v1.2.1 (PC 2열 대시보드 v1.2.0 유지)
  *   · 셸: @media(min-width:900px) 에서 topbar·pc-tabs·dday·app-main 최대 1160px
  *   · 공용 지출 2열: 왼쪽(정산 요약 + 카테고리 비중) / 오른쪽(빠른 입력 + 내역 + 월별 추이)
  *   · 모바일(<900px): 새 PC 요소는 모두 숨김 · DOM 순서는 v1.1.28 과 같다(요약 → 입력 → 내역 → 추이)
@@ -66,9 +66,9 @@ function main() {
   const pcWide = iMedia >= 0 ? pcCss.slice(iMedia) : '';
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check("버전: APP_VERSION 1.2.0", html.indexOf("var APP_VERSION = '1.2.0'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
-  check("캐시: sw.js couple-diary-v1.2.0", sw.indexOf("const CACHE = 'couple-diary-v1.2.0'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.0 + v1.2.0 요약', readme.indexOf('커플 다이어리 v1.2.0') >= 0 && readme.indexOf('PC(≥900px) 2열 대시보드') >= 0);
+  check("버전: APP_VERSION 1.2.1", html.indexOf("var APP_VERSION = '1.2.1'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
+  check("캐시: sw.js couple-diary-v1.2.1", sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.1 + v1.2.0 요약', readme.indexOf('커플 다이어리 v1.2.1') >= 0 && readme.indexOf('PC(≥900px) 2열 대시보드') >= 0);
 
   /* ── PC 셸 1160px ─────────────────────────────────── */
   check('PC 셸: topbar·pc-tabs·status-stack·dday-wrap·app-main 최대 1160px (@media 900px)',

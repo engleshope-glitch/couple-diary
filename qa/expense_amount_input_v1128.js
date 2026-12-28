@@ -5,7 +5,7 @@
  *   node qa/expense_amount_input_v1128.js
  *
  * 확인하는 것
- *   · 버전 1.2.0 · sw.js 캐시 couple-diary-v1.2.0 · README v1.2.0 (v1.1.28 금액칸 정리 유지)
+ *   · 버전 1.2.1 · sw.js 캐시 couple-diary-v1.2.1 · README v1.2.1 (v1.1.28 금액칸 정리 유지)
  *   · 빠른 지출 입력 금액칸: 고정 ₩ 접두(exp-won) 제거 · placeholder 「금액」 하나만 · padding 0 14px(일반 입력칸과 동일) · 왼쪽 정렬·tabular-nums 유지
  *   · 특정 금액(expCustom) 입력칸 · 수정 모달(fAmount) 금액칸에도 ₩ 접두 없음
  *   · v1.1.26 저장·정산 로직과 v1.1.27 레이아웃(190px 금액 열 등) 유지
@@ -34,9 +34,9 @@ function main() {
   const amtBox = formBlock.slice(amtBoxStart, formBlock.indexOf('</div>', iAmt) + 6);
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check("버전: APP_VERSION 1.2.0", html.indexOf("var APP_VERSION = '1.2.0'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
-  check("캐시: sw.js couple-diary-v1.2.0", sw.indexOf("const CACHE = 'couple-diary-v1.2.0'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.0', readme.indexOf('v1.2.0') >= 0 && readme.indexOf('커플 다이어리 v1.2.0') >= 0);
+  check("버전: APP_VERSION 1.2.1", html.indexOf("var APP_VERSION = '1.2.1'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
+  check("캐시: sw.js couple-diary-v1.2.1", sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.1', readme.indexOf('v1.2.1') >= 0 && readme.indexOf('커플 다이어리 v1.2.1') >= 0);
 
   /* ── 빠른 지출 입력 금액칸 ───────────────────────── */
   check('금액 박스: ₩ 접두(span.exp-won) 없음 · CSS .exp-won 규칙도 제거', amtBox.indexOf('exp-won') < 0 && amtBox.indexOf('₩') < 0 && html.indexOf('.exp-won') < 0 && html.indexOf('class="exp-won"') < 0, amtBox.slice(0, 200));
