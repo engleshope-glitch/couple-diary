@@ -66,9 +66,9 @@ function main() {
   const pcWide = iMedia >= 0 ? pcCss.slice(iMedia) : '';
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check("버전: APP_VERSION 1.2.1", html.indexOf("var APP_VERSION = '1.2.1'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
-  check("캐시: sw.js couple-diary-v1.2.1", sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.1 + v1.2.0 요약', readme.indexOf('커플 다이어리 v1.2.1') >= 0 && readme.indexOf('PC(≥900px) 2열 대시보드') >= 0);
+  check("버전: APP_VERSION 1.2.2", html.indexOf("var APP_VERSION = '1.2.2'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
+  check("캐시: sw.js couple-diary-v1.2.2", sw.indexOf("const CACHE = 'couple-diary-v1.2.2'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.2 + v1.2.0 요약', readme.indexOf('커플 다이어리 v1.2.2') >= 0 && readme.indexOf('PC(≥900px) 2열 대시보드') >= 0);
 
   /* ── PC 셸 1160px ─────────────────────────────────── */
   check('PC 셸: topbar·pc-tabs·status-stack·dday-wrap·app-main 최대 1160px (@media 900px)',
