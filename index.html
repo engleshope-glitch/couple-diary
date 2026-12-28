@@ -852,11 +852,10 @@ details.adv[open] summary:after{content:"▴"}
 .exp-form-title{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .exp-form{display:flex;flex-direction:column;gap:16px}
 .exp-main-row{display:grid;grid-template-columns:minmax(0,1fr) 140px;grid-template-areas:"amount date" "title title";gap:8px;align-items:center}
-.exp-amount-box{grid-area:amount;position:relative;display:flex;align-items:center;gap:6px;height:54px;padding:0 12px;border-radius:14px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);min-width:0;transition:border-color .15s,box-shadow .15s}
+.exp-amount-box{grid-area:amount;position:relative;display:flex;align-items:center;height:54px;padding:0 14px;border-radius:14px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);min-width:0;transition:border-color .15s,box-shadow .15s}
 .exp-amount-box:focus-within{border-color:var(--exp-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--exp-accent) 20%,transparent)}
-.exp-won{flex:none;font-size:16px;font-weight:750;color:var(--muted);line-height:1}
 .exp-amount-in{flex:1 1 auto;min-width:0;width:100%;height:100%;border:0;background:transparent;padding:0;color:var(--ink);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:left;outline:none}
-.exp-amount-in::placeholder{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+.exp-amount-in::placeholder{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
 .exp-form-card .field{height:54px;padding:0 14px;border-radius:14px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);color:var(--ink);font-size:15px}
 .exp-form-card .field::placeholder{color:var(--muted)}
 .exp-form-card .field:focus{outline:none;border-color:var(--exp-accent);background:var(--exp-field-bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--exp-accent) 20%,transparent)}
@@ -1301,7 +1300,6 @@ details.adv[open] summary:after{content:"▴"}
       <form class="exp-form" id="expenseForm" autocomplete="off">
         <div class="exp-main-row">
           <div class="exp-amount-box">
-            <span class="exp-won" aria-hidden="true">₩</span>
             <input class="exp-amount-in" id="expAmount" type="text" inputmode="numeric" placeholder="금액" maxlength="10" aria-label="금액">
           </div>
           <input class="field exp-title-in" id="expTitle" type="text" placeholder="항목명 (예: 저녁 파스타)" maxlength="40" aria-label="항목명">
@@ -1442,7 +1440,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.27';
+  var APP_VERSION = '1.1.28';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로

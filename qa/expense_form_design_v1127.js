@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /*
- * 우리 둘 v1.1.27 — 빠른 지출 입력 디자인 개편 정적 검사
+ * 우리 둘 v1.1.27 — 빠른 지출 입력 디자인 개편 정적 검사 (v1.1.28 금액칸 ₩ 접두 제거 반영)
  *
  *   node qa/expense_form_design_v1127.js
  *
  * 확인하는 것
- *   · 버전 1.1.27 · sw.js 캐시 couple-diary-v1.1.27
- *   · 폼 구조: 헤더(서브문구 없음) · 금액 박스(₩ 접두) · 금액/항목명/날짜 행 · 카테고리 라벨 줄 관리 버튼 · 4버튼 세그먼트 · 모드별 힌트 · 메모+기록하기 하단 줄
+ *   · 버전 1.1.28 · sw.js 캐시 couple-diary-v1.1.28
+ *   · 폼 구조: 헤더(서브문구 없음) · 금액 박스(₩ 접두 없음 · placeholder 금액) · 금액/항목명/날짜 행 · 카테고리 라벨 줄 관리 버튼 · 4버튼 세그먼트 · 모드별 힌트 · 메모+기록하기 하단 줄
  *   · 카테고리 칩 컬러 점 제거 · 긴 설명줄(exp-hint) 제거
  *   · 수정 모달 exp-modal 톤(열고 닫을 때 클래스 토글)
  *   · v1.1.26 저장·정산 로직 함수는 그대로 유지
@@ -31,9 +31,9 @@ function main() {
   const formBlock = html.slice(iForm, html.indexOf('</form>', iForm));
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check('버전: APP_VERSION 1.1.27', html.indexOf("var APP_VERSION = '1.1.27'") >= 0);
-  check('캐시: sw.js couple-diary-v1.1.27', sw.indexOf("const CACHE = 'couple-diary-v1.1.27'") >= 0 && sw.indexOf('couple-diary-v1.1.26') < 0);
-  check('README v1.1.27', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').indexOf('v1.1.27') >= 0);
+  check('버전: APP_VERSION 1.1.28', html.indexOf("var APP_VERSION = '1.1.28'") >= 0);
+  check('캐시: sw.js couple-diary-v1.1.28', sw.indexOf("const CACHE = 'couple-diary-v1.1.28'") >= 0 && sw.indexOf('couple-diary-v1.1.27') < 0);
+  check('README v1.1.28', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').indexOf('v1.1.28') >= 0);
 
   /* ── 헤더 · 서브문구 제거 ───────────────────────────── */
   check('헤더: exp-form-head · 「빠른 지출 입력」 · 서브문구 없음',
@@ -45,8 +45,8 @@ function main() {
   const iTitle = formBlock.indexOf('id="expTitle"');
   const iDate = formBlock.indexOf('id="expDate"');
   check('메인 행: 금액 → 항목명 → 날짜 순서', iAmt > 0 && iTitle > iAmt && iDate > iTitle, [iAmt, iTitle, iDate]);
-  check('금액: exp-amount-box + ₩ 접두 + exp-amount-in (왼쪽 정렬·tabular-nums CSS)',
-    formBlock.indexOf('class="exp-amount-box"') >= 0 && formBlock.indexOf('class="exp-won"') >= 0 &&
+  check('금액: exp-amount-box + exp-amount-in 만 · ₩ 접두 없음 (v1.1.28) · placeholder 금액 · 왼쪽 정렬·tabular-nums CSS',
+    formBlock.indexOf('class="exp-amount-box"') >= 0 && formBlock.indexOf('exp-won') < 0 &&
     formBlock.indexOf('class="exp-amount-in"') >= 0 && formBlock.indexOf('placeholder="금액"') >= 0 &&
     /\.exp-amount-in\{[^}]*text-align:left/.test(html) && /\.exp-amount-in\{[^}]*font-variant-numeric:tabular-nums/.test(html));
   check('금액: 과하게 늘리지 않는 데스크톱 열(190px) · 날짜 160px',
