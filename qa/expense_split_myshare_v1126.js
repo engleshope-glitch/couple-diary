@@ -66,7 +66,7 @@ function main() {
   };
 
   /* ── 버전 · 정적 화면 ───────────────────────────────── */
-  check('버전: APP_VERSION 1.1.26', C.APP_VERSION === '1.1.26', C.APP_VERSION);
+  check('버전: APP_VERSION 1.1.27', C.APP_VERSION === '1.1.27', C.APP_VERSION);
   check('화면: 빠른 입력·수정 모달에 낸 사람 선택칸이 없다 (expPayer / fPayer / exp-payer 없음)',
     html.indexOf('id="expPayer"') < 0 && html.indexOf('expPayerChips') < 0 && html.indexOf('id="fPayer"') < 0 &&
     html.indexOf('exp-payer') < 0 && html.indexOf("'fPayer'") < 0 && html.indexOf('picker(\'fPayer\'') < 0);
@@ -77,7 +77,7 @@ function main() {
     html.indexOf('보내면 정산 끝') < 0 && html.indexOf('정산할 금액이 없어요') < 0 && html.indexOf('exp-settle muted') < 0);
   check('화면: 요약 카드는 「총 지출」 · 두 사람 「낸 금액」 (burdenA · burdenB)',
     html.indexOf("' 총 지출</div>'") >= 0 && html.indexOf('C.formatKrw(s.burdenA)') >= 0 && html.indexOf('C.formatKrw(s.burdenB)') >= 0);
-  check('화면: 특정 금액 칸은 기본 숨김 · 도움말 「특정 금액 = 내가 낸 금액 직접 입력」', html.indexOf('특정 금액 = 내가 낸 금액 직접 입력') >= 0);
+  check('화면: 특정 금액 칸은 기본 숨김 · 모드별 짧은 힌트(긴 설명줄 없음)', html.indexOf('내가 낸 금액 기준으로 자동 계산') >= 0 && html.indexOf('exp-hint') < 0 && html.indexOf('반반 = 둘이 절반씩') < 0);
 
   /* ── 4모드 × me=a/b — 실제 저장 모양 → 두 사람 몫 ───────── */
   const AMT = 17400, ODD = 12501;

@@ -66,6 +66,13 @@ html{-webkit-text-size-adjust:100%}
   --danger:#d1687a;
   --ok:#5aa892;
   --streak:rgba(255,255,255,.55);
+  /* v1.1.27 · 빠른 지출 입력 폼 전용 표면·선·액센트 — 카드와 입력칸 대비를 분명히 */
+  --exp-field-bg:#ffffff;
+  --exp-line:#e2d2cb;
+  --exp-seg-bg:#f5eae6;
+  --exp-soft:#fdf1f4;
+  --exp-accent:#a84763;
+  --exp-accent-ink:#ffffff;
 }
 :root[data-theme="dark"]{
   --bg:#1b1620;
@@ -103,6 +110,12 @@ html{-webkit-text-size-adjust:100%}
   --danger:#f08a9c;
   --ok:#7fd3b6;
   --streak:rgba(255,255,255,.05);
+  --exp-field-bg:#1d1724;
+  --exp-line:#4a3c57;
+  --exp-seg-bg:#1d1724;
+  --exp-soft:#332430;
+  --exp-accent:var(--rose);
+  --exp-accent-ink:#241a2b;
 }
 html{-webkit-tap-highlight-color:transparent}
 body{
@@ -833,36 +846,64 @@ details.adv[open] summary:after{content:"▴"}
 .exp-settle b{font-weight:850;font-variant-numeric:tabular-nums}
 .exp-note{display:flex;gap:6px;font-size:11px;color:var(--muted);line-height:1.5;padding:12px 2px 0;margin:0}
 .exp-note .em{flex:none}
-.exp-form{display:flex;flex-direction:column;gap:8px}
-.exp-form-row{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:8px}
-.exp-amount{text-align:right;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding-right:12px}
-.exp-amount::placeholder{font-weight:700;letter-spacing:0}
-.exp-cat-chips{flex-wrap:nowrap;overflow-x:auto;margin:0}
-/* v1.1.24 · 카테고리 칩 줄 오른쪽 ‘⚙ 관리’ 버튼(44px 터치) + 색 점 */
-.exp-cat-row{display:flex;align-items:center;gap:8px;min-width:0}
-.exp-cat-row .exp-cat-chips{flex:1 1 auto;min-width:0;margin:0}
-.exp-cat-row .chip.exp-cat-manage{flex:0 0 auto;height:44px;min-width:44px;padding:0 12px;justify-content:center;gap:4px;background:var(--card);border-color:var(--line-2);color:var(--ink-2);box-shadow:none}
-.exp-cat-row .chip.exp-cat-manage:active{transform:scale(.97)}
-.exp-field-label{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.01em;margin-bottom:4px;display:block}
+/* ---------- v1.1.27 · 빠른 지출 입력 리디자인 ---------- */
+.exp-form-card{padding:16px}
+.exp-form-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.exp-form-title{font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.exp-form{display:flex;flex-direction:column;gap:16px}
+.exp-main-row{display:grid;grid-template-columns:minmax(0,1fr) 140px;grid-template-areas:"amount date" "title title";gap:8px;align-items:center}
+.exp-amount-box{grid-area:amount;position:relative;display:flex;align-items:center;gap:6px;height:54px;padding:0 12px;border-radius:14px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);min-width:0;transition:border-color .15s,box-shadow .15s}
+.exp-amount-box:focus-within{border-color:var(--exp-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--exp-accent) 20%,transparent)}
+.exp-won{flex:none;font-size:16px;font-weight:750;color:var(--muted);line-height:1}
+.exp-amount-in{flex:1 1 auto;min-width:0;width:100%;height:100%;border:0;background:transparent;padding:0;color:var(--ink);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:left;outline:none}
+.exp-amount-in::placeholder{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:0}
+.exp-form-card .field{height:54px;padding:0 14px;border-radius:14px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);color:var(--ink);font-size:15px}
+.exp-form-card .field::placeholder{color:var(--muted)}
+.exp-form-card .field:focus{outline:none;border-color:var(--exp-accent);background:var(--exp-field-bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--exp-accent) 20%,transparent)}
+.exp-title-in{grid-area:title;min-width:0}
+.exp-date-in{grid-area:date;min-width:0;padding:0 8px;font-size:13px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.exp-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;margin-bottom:8px}
+.exp-field-label{font-size:12px;font-weight:750;color:var(--muted);letter-spacing:.01em;display:block;margin:0;white-space:nowrap}
+.exp-split-hint{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.exp-cat-chips{flex-wrap:nowrap;overflow-x:auto;margin:0;gap:8px}
+.exp-form-card .exp-cat-chips .chip{height:44px;padding:0 12px;gap:4px;border-radius:12px;border:1px solid var(--exp-line);background:var(--exp-field-bg);color:var(--ink-2);font-size:13px;font-weight:700;box-shadow:none}
+.exp-form-card .exp-cat-chips .chip.on{background:var(--rose-soft);border-color:var(--exp-accent);color:var(--exp-accent);font-weight:800;box-shadow:none}
+.exp-form-card .exp-cat-chips .chip:active{transform:scale(.97)}
+.exp-cat-manage{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;padding:0 8px;border-radius:10px;color:var(--muted);font-size:12.5px;font-weight:750;white-space:nowrap}
+.exp-cat-manage .ic{width:15px;height:15px}
+.exp-cat-manage:active{background:var(--exp-soft);color:var(--ink-2)}
 .exp-two{display:grid;grid-template-columns:1fr;gap:8px;min-width:0}
 .exp-two.single{grid-template-columns:1fr}
 .exp-two > div{min-width:0}
-.exp-seg{display:flex;gap:4px;padding:3px;background:var(--card-2);border:1px solid var(--line);border-radius:13px;margin:0}
-.exp-seg button{flex:1;min-width:0;height:34px;border-radius:10px;font-size:12px;font-weight:800;color:var(--muted);display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 4px;transition:background .16s,color .16s}
-.exp-seg button.on{background:var(--card);color:var(--rose-deep);box-shadow:var(--shadow-sm)}
-.exp-form-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.exp-form-foot .primary-btn{height:44px;padding:0 18px}
-.exp-form-foot input[type="date"].field{height:44px;min-width:0}
-.exp-hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.exp-seg{display:flex;gap:4px;padding:4px;background:var(--exp-seg-bg);border:1px solid var(--exp-line);border-radius:14px;margin:0}
+.exp-seg button{flex:1;min-width:0;height:44px;border-radius:10px;font-size:13px;font-weight:750;color:var(--muted);display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 4px;transition:background .16s,color .16s}
+.exp-seg button:active{transform:scale(.98)}
+.exp-seg button.on{background:var(--exp-accent);color:var(--exp-accent-ink);font-weight:800;box-shadow:0 2px 8px color-mix(in srgb,var(--exp-accent) 24%,transparent)}
+.exp-foot-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.exp-foot-row .field{height:48px;padding:0 14px;border-radius:14px;font-size:14px}
+.exp-submit{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;width:100%;padding:0 20px;border-radius:14px;background:var(--exp-accent);color:var(--exp-accent-ink);font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;transition:transform .15s ease}
+.exp-submit .ic{width:16px;height:16px;stroke-width:2.2}
+.exp-submit:active{transform:scale(.98)}
 /* ---------- v1.1.25 · 정산 4종(반반·나·상대·특정 금액) + 특정 금액 입력 ---------- */
-.exp-custom{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px;padding:8px 10px;border-radius:13px;border:1px solid var(--line);background:color-mix(in srgb,var(--card-2) 72%,transparent);min-width:0}
-.exp-custom-lbl{font-size:12px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+.exp-custom{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px;border-radius:14px;background:var(--exp-soft);min-width:0}
+.exp-custom-lbl{font-size:13px;font-weight:750;color:var(--ink-2);white-space:nowrap}
 .exp-custom-inwrap{position:relative;min-width:0}
-.exp-custom-in{height:44px;text-align:right;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:0 28px 0 12px}
+.exp-custom-in{width:100%;height:44px;border-radius:12px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);color:var(--ink);text-align:right;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em;padding:0 28px 0 12px}
+.exp-custom-in:focus{outline:none;border-color:var(--exp-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--exp-accent) 20%,transparent)}
 .exp-custom-unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:750;color:var(--muted);pointer-events:none}
-.exp-custom-prev{grid-column:1/-1;margin:0;font-size:11.5px;font-weight:750;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.45;word-break:keep-all}
+.exp-custom-prev{grid-column:1/-1;margin:0;font-size:12px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums;line-height:1.45;word-break:keep-all}
 .exp-custom-prev.muted{color:var(--muted);font-weight:650}
-.exp-custom-err{grid-column:1/-1;margin:0;font-size:11.5px;font-weight:750;color:var(--danger);line-height:1.45;word-break:keep-all}
+.exp-custom-err{grid-column:1/-1;margin:0;font-size:12px;font-weight:750;color:var(--danger);line-height:1.45;word-break:keep-all}
+/* v1.1.27 · 지출 수정 모달도 같은 표면·버튼 톤 */
+.exp-modal .field{height:48px;border-radius:13px;border:1.5px solid var(--exp-line);background:var(--exp-field-bg);font-size:14px}
+.exp-modal .field:focus{outline:none;border-color:var(--exp-accent);background:var(--exp-field-bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--exp-accent) 20%,transparent)}
+.exp-modal .exp-amount{height:48px;text-align:right;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.exp-modal .picker button{height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--exp-line);background:var(--exp-field-bg);color:var(--ink-2);font-size:13px;font-weight:700}
+.exp-modal .picker button.on{background:var(--rose-soft);border-color:var(--exp-accent);color:var(--exp-accent);font-weight:800}
+.exp-modal .picker[data-picker="fSplit"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--exp-seg-bg);border:1px solid var(--exp-line);border-radius:14px}
+.exp-modal .picker[data-picker="fSplit"] button{height:42px;padding:0 2px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:12.5px;font-weight:750;gap:0}
+.exp-modal .picker[data-picker="fSplit"] button.on{background:var(--exp-accent);color:var(--exp-accent-ink);font-weight:800}
+.exp-modal .modal-foot .primary-btn{background:var(--exp-accent);color:var(--exp-accent-ink);box-shadow:none}
 .exp-list{display:flex;flex-direction:column;gap:2px}
 .exp-item{display:flex;align-items:stretch;gap:2px;border-radius:14px;min-width:0}
 .exp-item-main{flex:1;min-width:0;display:grid;grid-template-columns:40px 26px minmax(0,1fr) auto;align-items:center;gap:4px;text-align:left;padding:9px 4px 9px 2px;border-radius:12px}
@@ -905,7 +946,10 @@ details.adv[open] summary:after{content:"▴"}
 /* ---------- responsive ---------- */
 @media(min-width:620px){
   .exp-two{grid-template-columns:1fr 1fr;gap:10px}
-  .exp-form-row{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
+  .exp-main-row{grid-template-columns:minmax(0,170px) minmax(0,1fr) 150px;grid-template-areas:"amount title date";gap:8px}
+  .exp-split-block,.exp-custom{max-width:520px}
+  .exp-foot-row{grid-template-columns:minmax(0,1fr) auto;gap:12px}
+  .exp-submit{width:auto;min-width:132px}
   .exp-paid-col{padding:11px 12px}
   .exp-trend{height:150px}
   .wish-grid{grid-template-columns:1fr 1fr}
@@ -930,6 +974,9 @@ details.adv[open] summary:after{content:"▴"}
   .tabbar{display:none}
   .app-main{padding-bottom:40px}
   .card{padding:20px}
+  .exp-form-card{padding:20px}
+  .exp-main-row{grid-template-columns:190px minmax(0,1fr) 160px;gap:12px}
+  .exp-amount-in{font-size:26px}
   .exp-paper{padding:20px}
   .exp-paid{max-width:560px}
   .exp-settle{max-width:560px}
@@ -1248,45 +1295,47 @@ details.adv[open] summary:after{content:"▴"}
   <section class="view" data-view="expense" aria-label="공용 지출">
     <div class="exp-paper" id="expCard"></div>
     <div class="card exp-form-card">
-      <div class="section-head" style="margin-bottom:10px">
-        <div>
-          <div class="card-t"><span class="em">💸</span> 빠른 지출 입력</div>
-          <div class="card-sub">둘이 같이 쓴 돈을 바로 적어 둬요</div>
-        </div>
+      <div class="exp-form-head">
+        <div class="exp-form-title">빠른 지출 입력</div>
       </div>
       <form class="exp-form" id="expenseForm" autocomplete="off">
-        <div class="exp-form-row">
-          <input class="field exp-amount" id="expAmount" type="text" inputmode="numeric" placeholder="₩ 금액" maxlength="10" aria-label="금액">
-          <input class="field" id="expTitle" type="text" placeholder="항목명 (예: 저녁 파스타)" maxlength="40" aria-label="항목명">
+        <div class="exp-main-row">
+          <div class="exp-amount-box">
+            <span class="exp-won" aria-hidden="true">₩</span>
+            <input class="exp-amount-in" id="expAmount" type="text" inputmode="numeric" placeholder="금액" maxlength="10" aria-label="금액">
+          </div>
+          <input class="field exp-title-in" id="expTitle" type="text" placeholder="항목명 (예: 저녁 파스타)" maxlength="40" aria-label="항목명">
+          <input class="field exp-date-in" id="expDate" type="date" aria-label="날짜">
         </div>
         <div>
-          <span class="exp-field-label">카테고리</span>
-          <div class="exp-cat-row">
-            <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
-            <button class="chip exp-cat-manage" type="button" data-act="exp-cat-manage" aria-label="지출 카테고리 관리"><span class="em">⚙</span> 관리</button>
+          <div class="exp-label-row">
+            <span class="exp-field-label">카테고리</span>
+            <button class="exp-cat-manage" type="button" data-act="exp-cat-manage" aria-label="지출 카테고리 관리"><svg class="ic"><use href="#i-gear"/></svg> 관리</button>
           </div>
+          <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
           <input type="hidden" id="expCat" value="food">
         </div>
-        <div>
-          <span class="exp-field-label">누가 냈나요?</span>
+        <div class="exp-split-block">
+          <div class="exp-label-row">
+            <span class="exp-field-label">누가 냈나요?</span>
+            <span class="exp-split-hint" id="expSplitHint" aria-live="polite"></span>
+          </div>
           <div class="exp-seg" id="expSplitChips" role="group" aria-label="누가 냈나요?"></div>
           <input type="hidden" id="expSplit" value="half">
         </div>
         <div class="exp-custom" id="expCustomRow" hidden>
           <label class="exp-custom-lbl" for="expCustom" id="expCustomLabel">내 낸 금액</label>
           <div class="exp-custom-inwrap">
-            <input class="field exp-custom-in" id="expCustom" type="text" inputmode="numeric" maxlength="10" placeholder="0" aria-describedby="expCustomPreview expCustomErr">
+            <input class="exp-custom-in" id="expCustom" type="text" inputmode="numeric" maxlength="10" placeholder="0" aria-describedby="expCustomPreview expCustomErr">
             <span class="exp-custom-unit" aria-hidden="true">원</span>
           </div>
           <p class="exp-custom-prev" id="expCustomPreview" aria-live="polite"></p>
           <p class="exp-custom-err" id="expCustomErr" role="alert" hidden></p>
         </div>
-        <div class="exp-form-foot">
-          <input class="field" id="expDate" type="date" aria-label="날짜">
-          <button class="primary-btn" type="submit">＋ 기록</button>
+        <div class="exp-foot-row">
+          <input class="field exp-memo-in" id="expMemo" type="text" placeholder="메모 (선택)" maxlength="120" aria-label="메모">
+          <button class="exp-submit" type="submit"><svg class="ic"><use href="#i-plus"/></svg>기록하기</button>
         </div>
-        <input class="field" id="expMemo" type="text" placeholder="메모 (선택)" maxlength="120" aria-label="메모">
-        <p class="exp-hint">반반 = 둘이 절반씩(홀수 1원은 나) · 나 = 내가 냄 · 상대 = 상대가 냄 · 특정 금액 = 내가 낸 금액 직접 입력</p>
       </form>
     </div>
     <div class="card exp-list-card">
@@ -1393,7 +1442,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.26';
+  var APP_VERSION = '1.1.27';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1500,10 +1549,10 @@ var CoupleCore = (function () {
   ];
   /* 화면 버튼 4개 — 「나 / 상대」는 이 기기를 보는 사람(settings.me) 기준. */
   var EXPENSE_SPLIT_OPTIONS = [
-    { key: 'half', label: '반반', hint: '둘이 절반씩 · 홀수 1원은 낸 사람(나)이 부담' },
-    { key: 'me', label: '나', hint: '내가 전액 냈어요' },
-    { key: 'you', label: '상대', hint: '상대가 전액 냈어요' },
-    { key: 'custom', label: '특정 금액', hint: '내가 낸 금액을 직접 입력해요' }
+    { key: 'half', label: '반반', hint: '둘이 절반씩 · 홀수 1원은 낸 사람(나)이 부담', short: '둘이 절반씩' },
+    { key: 'me', label: '나', hint: '내가 전액 냈어요', short: '내가 전액' },
+    { key: 'you', label: '상대', hint: '상대가 전액 냈어요', short: '상대가 전액' },
+    { key: 'custom', label: '특정 금액', hint: '내가 낸 금액을 직접 입력해요', short: '내가 낸 금액 기준으로 자동 계산' }
   ];
   /* v1.1.24 · 지출 카테고리 관리 — 기본 6종에서 출발해 추가·이름/색 변경·삭제를 기억한다.
      기본 6종은 v1.1.23 의 키(food·cafe·date·trip·gift·etc)를 그대로 id 로 써서 기존 지출이 그대로 붙는다.
@@ -7990,6 +8039,7 @@ var App = (function () {
   /* ------------------------------ 모달 ------------------------------ */
   function openModal(kind, cfg) {
     modalKind = kind;
+    var mEl = $('modal'); if (mEl) mEl.classList.toggle('exp-modal', kind === 'expense');
     fill($('modalTitle'), esc(cfg.title || ''));
     fill($('modalSub'), esc(cfg.sub || ''));
     fill($('modalBody'), cfg.body || '');
@@ -8002,6 +8052,7 @@ var App = (function () {
   }
   function closeModal() {
     $('modal').hidden = true;
+    $('modal').classList.remove('exp-modal');
     $('modalBackdrop').hidden = true;
     if (!$('settingsSheet').hidden || !$('searchSheet').hidden || !$('lightbox').hidden) {
       // 다른 전체 화면이 열려 있으면 스크롤 잠금 유지
@@ -9010,7 +9061,7 @@ var App = (function () {
       var catHid = $('expCat'); if (catHid) catHid.value = cur;
       catBox.innerHTML = cats.map(function (c) {
         var on = c.id === cur;
-        return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-act="exp-cat" data-hid="expCat" data-val="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><i class="dot" style="' + C.colorVars(c.color) + '"></i>' + emLabel(c.emoji, c.label) + '</button>';
+        return '<button class="chip exp-cat-chip' + (on ? ' on' : '') + '" type="button" data-act="exp-cat" data-hid="expCat" data-val="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + emLabel(c.emoji, c.label) + '</button>';
       }).join('');
     }
     var splitBox = $('expSplitChips');
@@ -9022,6 +9073,17 @@ var App = (function () {
         return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="exp-split" data-hid="expSplit" data-val="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(s.hint) + '">' + esc(s.label) + '</button>';
       }).join('');
     }
+    syncExpSplitHint();
+  }
+  /* v1.1.27 · 고른 정산 방식에 맞는 짧은 한 줄 힌트 (긴 설명줄 대신) */
+  function syncExpSplitHint() {
+    var el = $('expSplitHint');
+    if (!el) return;
+    var cur = C.expSplitIntent(val('expSplit'));
+    var opts = C.EXPENSE_SPLIT_OPTIONS || [];
+    var txt = '';
+    for (var i = 0; i < opts.length; i += 1) if (opts[i].key === cur) txt = opts[i].short || opts[i].hint || '';
+    el.textContent = txt;
   }
   /* v1.1.25 · 정산 4종(반반 · 나 · 상대 · 특정 금액) — 지금 이 기기를 보는 사람(settings.me) 기준 */
   function expMeKey() { return state.settings.me === 'b' ? 'b' : 'a'; }
@@ -9065,6 +9127,7 @@ var App = (function () {
     }
   }
   function renderExpenseCustom(showErr) {
+    syncExpSplitHint();
     syncExpCustom({ row: 'expCustomRow', label: 'expCustomLabel', prev: 'expCustomPreview', err: 'expCustomErr', split: 'expSplit', amount: 'expAmount', custom: 'expCustom' }, showErr);
   }
   function syncModalExpenseCustom(showErr) {
