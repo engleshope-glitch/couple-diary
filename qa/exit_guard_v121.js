@@ -34,15 +34,15 @@ function sliceBetween(src, startToken, endToken, from) {
 }
 
 /* ── 버전 · 캐시 ─────────────────────────────────── */
-check("버전: APP_VERSION 1.2.1", html.indexOf("var APP_VERSION = '1.2.1'") >= 0 && html.indexOf("var APP_VERSION = '1.2.0'") < 0);
-check("캐시: sw.js couple-diary-v1.2.1", sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") >= 0 && sw.indexOf("const CACHE = 'couple-diary-v1.2.0'") < 0);
-check('README v1.2.1', readme.indexOf('커플 다이어리 v1.2.1') >= 0 && readme.indexOf('뒤로가기 2번 종료') >= 0);
+check("버전: APP_VERSION 1.2.2", html.indexOf("var APP_VERSION = '1.2.2'") >= 0 && html.indexOf("var APP_VERSION = '1.2.1'") < 0);
+check("캐시: sw.js couple-diary-v1.2.2", sw.indexOf("const CACHE = 'couple-diary-v1.2.2'") >= 0 && sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") < 0);
+check('README v1.2.2', readme.indexOf('커플 다이어리 v1.2.2') >= 0 && readme.indexOf('뒤로가기 2번 종료') >= 0);
 
 /* ── 공통 사양 ───────────────────────────────────── */
 check('종료 토스트 문구 「한 번 더 누르면 종료됩니다」', html.indexOf("var EXIT_GUARD_TOAST = '한 번 더 누르면 종료됩니다';") >= 0);
 check('옛 토스트 문구 없음', html.indexOf('한 번 더 뒤로가기를 누르면 종료됩니다') < 0);
 check('가드 노출 EXIT_GUARD_MS = 2000', html.indexOf('var EXIT_GUARD_MS = 2000;') >= 0);
-check("가드 state { __dbExit: 1 } + 현재 URL·해시 유지", html.indexOf("history.pushState({ __dbExit: 1 }, '', location.href);") >= 0);
+check("가드 state { __dbExit: 1, t: 1 } + 현재 URL·해시 유지", html.indexOf("history.pushState({ __dbExit: 1, t: 1 }, '', location.href);") >= 0);
 check('옛 가드 state(__backExitGuard) 없음', html.indexOf('__backExitGuard') < 0);
 check('토스트 2초·db-exit 클래스로 호출', html.indexOf("toast(EXIT_GUARD_TOAST, EXIT_GUARD_MS, 'db-exit');") >= 0);
 
@@ -56,15 +56,15 @@ const popFn = sliceBetween(html, 'function onBackPop() {', '\n  function bindBac
 const popMain = popFn.slice(popFn.indexOf('if (backNav.armed) {'));
 const armedBlock = popMain.slice(0, popMain.indexOf('history.back();'));
 check('두 번째 뒤로가기: 가드를 다시 쌓지 않고 history.back()', popMain.indexOf('if (backNav.armed) {') === 0 && popMain.indexOf('history.back();') >= 0 && armedBlock.indexOf('exitGuardPush') < 0, armedBlock);
-check('첫 뒤로가기: 가드 재설치 + 토스트(arm)', popMain.indexOf('history.back();') >= 0 && popMain.indexOf('exitGuardPush();') > popMain.indexOf('history.back();') && popMain.indexOf('exitGuardArm();') > popMain.indexOf('exitGuardPush();'), popMain);
+check('첫 뒤로가기: 가드 재설치 + 토스트(arm)', popMain.indexOf('history.back();') >= 0 && popMain.indexOf('exitGuardPush(true);') > popMain.indexOf('history.back();') && popMain.indexOf('exitGuardArm();') > popMain.indexOf('exitGuardPush(true);'), popMain);
 check('열린 겹(모달·시트·라이트박스·달 폴더) 우선 — 닫기 분기가 armed 보다 먼저', popFn.indexOf('if (backNav.pushed || backCanStep()) {') >= 0 && popFn.indexOf('if (backNav.pushed || backCanStep()) {') < popFn.indexOf('if (backNav.armed) {'), popFn);
 
 const syncFn = sliceBetween(html, 'function backSync() {', '\n  /* 브라우저·PWA 뒤로가기');
 check('backSync: 겹이 열리면 가드 { __dbExit: 1 } 보장 · 닫으면 표시 정리', syncFn.indexOf('exitGuardPush();') >= 0 && syncFn.indexOf('history.pushState({ coupleBack: 1 }') >= 0 && syncFn.indexOf('__backExitGuard') < 0);
 
 check('APK(WebView)에서는 가드 없음(backNative)', (() => {
-  const pushFn = sliceBetween(html, 'function exitGuardPush() {', '\n  function exitGuardDisarm()');
-  return pushFn.indexOf('if (backNative() || backNav.guard) return;') >= 0 && popFn.indexOf('if (backNative()) return;') >= 0;
+  const pushFn = sliceBetween(html, 'function exitGuardPush(trusted) {', '\n  function exitGuardDisarm()');
+  return pushFn.indexOf('if (backNative()) return;') >= 0 && popFn.indexOf('if (backNative()) return;') >= 0;
 })());
 
 /* ── 스타일: 다크 반투명 알약 · pointer-events:none · 하단 중앙 ── */

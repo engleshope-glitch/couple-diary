@@ -34,9 +34,9 @@ function main() {
   const amtBox = formBlock.slice(amtBoxStart, formBlock.indexOf('</div>', iAmt) + 6);
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check("버전: APP_VERSION 1.2.1", html.indexOf("var APP_VERSION = '1.2.1'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
-  check("캐시: sw.js couple-diary-v1.2.1", sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.1', readme.indexOf('v1.2.1') >= 0 && readme.indexOf('커플 다이어리 v1.2.1') >= 0);
+  check("버전: APP_VERSION 1.2.2", html.indexOf("var APP_VERSION = '1.2.2'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
+  check("캐시: sw.js couple-diary-v1.2.2", sw.indexOf("const CACHE = 'couple-diary-v1.2.2'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.2', readme.indexOf('v1.2.2') >= 0 && readme.indexOf('커플 다이어리 v1.2.2') >= 0);
 
   /* ── 빠른 지출 입력 금액칸 ───────────────────────── */
   check('금액 박스: ₩ 접두(span.exp-won) 없음 · CSS .exp-won 규칙도 제거', amtBox.indexOf('exp-won') < 0 && amtBox.indexOf('₩') < 0 && html.indexOf('.exp-won') < 0 && html.indexOf('class="exp-won"') < 0, amtBox.slice(0, 200));

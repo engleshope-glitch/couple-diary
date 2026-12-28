@@ -1,4 +1,5 @@
 /* 우리 둘 · 커플 다이어리 — 오프라인 우선 서비스 워커 (상대 경로 ./)
+   v1.2.2 — 뒤로가기 2번 종료 가드: 페이지 로드 때 pushState 금지 · 실제 사용자 입력(e.isTrusted)에서만 { __dbExit: 1, t: 1 } 가드를 새로 쌓음(삼성 인터넷·Android Chrome 의 skippable 히스토리 엔트리 대응) · 캐시 갱신.
    v1.2.1 — 뒤로가기 2번 종료 가드 공통 사양 정비: 첫 뒤로가기에 가드 { __dbExit: 1 } 재설치 + 토스트 '한 번 더 누르면 종료됩니다'(2초) · 2초 안 두 번째 뒤로가기는 history.back() 으로 종료 · 캐시 갱신.
    v1.2.0 — PC(≥900px) 전용 2열 대시보드: 셸 최대 1160px · 공용 지출 왼쪽(정산 요약·카테고리 비중)/오른쪽(빠른 입력·검색/필터 내역·월별 추이) · 모바일(<900px)은 v1.1.28 그대로.
    v1.1.28 — 빠른 지출 입력 금액칸에서 ₩ 접두어를 빼고 placeholder 「금액」 하나만 보이게 정리 · 일반 입력칸과 같은 좌우 패딩(14px).
@@ -10,7 +11,7 @@
    v1.1.22 — D-day 카드와 '다가오는 기념일' 나란히(2열) · 달력 한 달 전체가 폰 한 화면에.
    v1.1.21 — Pretendard Variable 자가호스팅: fonts/pretendard-variable.css 를 미리 받고,
    woff2 조각은 화면에 나온 글자의 범위(unicode-range)만 브라우저가 요청할 때마다 아래 fetch 핸들러가 캐시한다. */
-const CACHE = 'couple-diary-v1.2.1';
+const CACHE = 'couple-diary-v1.2.2';
 const ASSETS = [
   './',
   './index.html',
