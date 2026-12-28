@@ -1088,6 +1088,76 @@ details.adv[open] summary:after{content:"▴"}
 @media(prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+/* ---------- v1.2.0 · PC(≥900px) 2열 대시보드 — 모바일(<900px)은 기존 1열 그대로 ---------- */
+/* 모바일: 예전과 똑같이 1열 블록 · PC 전용 요소(카테고리 비중·정산 방향·검색/필터·수정 버튼)는 숨긴다 */
+.exp-pc-grid,.exp-pc-left,.exp-pc-right{display:block;min-width:0}
+.exp-pc-right > .exp-form-card{margin-top:12px}
+.exp-cat-share-card{display:none}
+.exp-paid-role{display:none}
+.exp-settle.exp-settle-pc{display:none}
+.exp-list-tools{display:none}
+.exp-edit{display:none}
+/* 카테고리별 지출 비중 (PC 왼쪽 컬럼) — 외부 라이브러리 없는 CSS 바 */
+.exp-share-list{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.exp-share-row{display:flex;flex-direction:column;gap:6px;min-width:0}
+.exp-share-head{display:grid;grid-template-columns:20px minmax(0,1fr) auto 44px;align-items:center;gap:8px;min-width:0}
+.exp-share-em{font-size:14px;text-align:center;line-height:1}
+.exp-share-nm{font-size:13px;font-weight:750;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp-share-amt{font-size:13px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp-share-pct{font-size:12px;font-weight:800;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp-share-track{height:8px;border-radius:99px;background:var(--card-2);overflow:hidden}
+.exp-share-bar{display:block;height:100%;border-radius:99px;background:var(--c,var(--rose));min-width:4px}
+:root[data-theme="dark"] .exp-share-bar{background:var(--cd,var(--c,var(--rose)))}
+@media(min-width:900px){
+  /* 앱 셸 — 최대 1160px 가운데 정렬 · 상단 가로 탭 바(하단 탭바는 760px 이상에서 이미 숨김) */
+  .topbar-inner,.pc-tabs,.status-stack,.dday-wrap,.app-main{max-width:1160px}
+  .app-main{padding-bottom:40px}
+  /* 다른 탭 — 1160px 안에서 균형 (달력·디데이는 기존 2열 유지, 할일은 왼쪽 입력+오른쪽 목록) */
+  .cal-layout{gap:16px}
+  .todo-card{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);column-gap:24px;align-items:start}
+  .todo-card .todo-progress{grid-column:1;grid-row:1}
+  .todo-card #todoForm{grid-column:1;grid-row:2}
+  .todo-card #todoWhoFilter{grid-column:1;grid-row:3}
+  .todo-card .done-toggle{grid-column:1;grid-row:4}
+  .todo-card #todoList{grid-column:2;grid-row:1 / span 4}
+  /* 공용 지출 — 왼쪽: 정산 요약 + 카테고리 비중 / 오른쪽: 빠른 입력 + 지출 내역 + 월별 추이 */
+  .exp-pc-grid{display:grid;grid-template-columns:clamp(300px,33vw,400px) minmax(0,1fr);gap:16px;align-items:start}
+  .exp-pc-left{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .exp-pc-right{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .exp-pc-left > .card,.exp-pc-left > .exp-paper,.exp-pc-right > .card,.exp-pc-right > .exp-form-card{margin-top:0}
+  .exp-pc-left .exp-total{font-size:36px}
+  .exp-pc-left .exp-paid-col{padding:12px}
+  .exp-pc-left .exp-paid-amt{font-size:17px}
+  .exp-pc-left .exp-paid-name{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .exp-pc-left .exp-paid-suffix{display:none}
+  .exp-pc-left .exp-paid-role{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--card);border:1px solid var(--line);font-size:10.5px;font-weight:800;color:var(--muted);white-space:nowrap;flex:none}
+  .exp-pc-left .exp-paid-role.me{background:var(--rose-soft);border-color:transparent;color:var(--exp-accent)}
+  .exp-pc-left .exp-settle-pc{display:flex;margin-top:12px;padding:12px;font-size:13px;color:var(--exp-accent)}
+  .exp-pc-left .exp-settle-pc.muted{color:var(--ink-2)}
+  .exp-cat-share-card{display:block}
+  .exp-pc-right .exp-form-card{padding:20px}
+  .exp-pc-right .exp-main-row{grid-template-columns:clamp(150px,16vw,190px) minmax(0,1fr) 150px;gap:12px}
+  .exp-pc-right .exp-list-card{padding:20px}
+  .exp-pc-right .exp-trend{max-width:none}
+  .exp-list-tools{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .exp-list-tools .field{height:40px;font-size:13px}
+  .exp-list-tools select.field{flex:0 0 150px;width:150px;padding:0 30px 0 12px;font-weight:700;background-position:calc(100% - 16px) 17px,calc(100% - 11px) 17px}
+  .exp-pc-right .exp-item-main{grid-template-columns:48px 28px minmax(0,1fr) auto;gap:8px;padding:10px 8px 10px 4px}
+  .exp-pc-right .exp-item-main:hover{background:var(--card-2)}
+  .exp-pc-right .exp-date{font-size:11.5px}
+  .exp-pc-right .exp-title{font-size:14px}
+  .exp-pc-right .exp-meta{font-size:11.5px}
+  .exp-pc-right .exp-amt{font-size:14.5px;padding-left:16px;min-width:96px;text-align:right}
+  .exp-pc-right .exp-edit{display:grid;place-items:center;flex:none;width:40px;align-self:stretch;border-radius:12px;color:var(--muted);transition:background .15s,color .15s}
+  .exp-pc-right .exp-edit svg{width:16px;height:16px}
+  .exp-pc-right .exp-edit:hover{background:var(--card-2);color:var(--ink)}
+  .exp-pc-right .exp-del{width:40px}
+  .exp-pc-right .exp-del:hover{background:var(--card-2);color:var(--danger)}
+}
+/* 화면 높이 안에 왼쪽 컬럼이 다 들어오는 경우에만 sticky — 짧은 창에서 아래가 잘리지 않게 */
+@media(min-width:900px) and (min-height:780px){
+  .exp-pc-left{position:sticky;top:110px}
+}
 </style>
 </head>
 <body>
@@ -1204,7 +1274,7 @@ details.adv[open] summary:after{content:"▴"}
       <button type="button" data-act="seg" data-seg="wish" role="tab" aria-selected="false"><span class="em">✨</span> 위시리스트</button>
     </div>
     <div id="todoPane">
-      <div class="card">
+      <div class="card todo-card">
         <div class="todo-progress"><div class="bar"><i id="todoBar" style="width:0%"></i></div><span class="num" id="todoStats">0 / 0</span></div>
         <form class="quick-add" id="todoForm" autocomplete="off">
           <div class="qa-main"><input class="field" id="todoInput" type="text" placeholder="함께 할 일을 적어 보세요" maxlength="120" aria-label="할 일 내용"></div>
@@ -1290,66 +1360,80 @@ details.adv[open] summary:after{content:"▴"}
     <div class="memo-grid" id="memoList"></div>
   </section>
 
-  <!-- v1.1.23 · 공용 지출 — 월간 마감 카드 + 빠른 입력 + 이번 달 목록 + 월별 추이 -->
+  <!-- v1.2.0 · 공용 지출 — PC(≥900px) 2열 대시보드(왼쪽: 정산 요약 + 카테고리 비중 / 오른쪽: 빠른 입력 + 내역 + 월별 추이) · 모바일(<900px)은 v1.1.28 1열 그대로 -->
   <section class="view" data-view="expense" aria-label="공용 지출">
-    <div class="exp-paper" id="expCard"></div>
-    <div class="card exp-form-card">
-      <div class="exp-form-head">
-        <div class="exp-form-title">빠른 지출 입력</div>
-      </div>
-      <form class="exp-form" id="expenseForm" autocomplete="off">
-        <div class="exp-main-row">
-          <div class="exp-amount-box">
-            <input class="exp-amount-in" id="expAmount" type="text" inputmode="numeric" placeholder="금액" maxlength="10" aria-label="금액">
-          </div>
-          <input class="field exp-title-in" id="expTitle" type="text" placeholder="항목명 (예: 저녁 파스타)" maxlength="40" aria-label="항목명">
-          <input class="field exp-date-in" id="expDate" type="date" aria-label="날짜">
-        </div>
-        <div>
-          <div class="exp-label-row">
-            <span class="exp-field-label">카테고리</span>
-            <button class="exp-cat-manage" type="button" data-act="exp-cat-manage" aria-label="지출 카테고리 관리"><svg class="ic"><use href="#i-gear"/></svg> 관리</button>
-          </div>
-          <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
-          <input type="hidden" id="expCat" value="food">
-        </div>
-        <div class="exp-split-block">
-          <div class="exp-label-row">
-            <span class="exp-field-label">누가 냈나요?</span>
-            <span class="exp-split-hint" id="expSplitHint" aria-live="polite"></span>
-          </div>
-          <div class="exp-seg" id="expSplitChips" role="group" aria-label="누가 냈나요?"></div>
-          <input type="hidden" id="expSplit" value="half">
-        </div>
-        <div class="exp-custom" id="expCustomRow" hidden>
-          <label class="exp-custom-lbl" for="expCustom" id="expCustomLabel">내 낸 금액</label>
-          <div class="exp-custom-inwrap">
-            <input class="exp-custom-in" id="expCustom" type="text" inputmode="numeric" maxlength="10" placeholder="0" aria-describedby="expCustomPreview expCustomErr">
-            <span class="exp-custom-unit" aria-hidden="true">원</span>
-          </div>
-          <p class="exp-custom-prev" id="expCustomPreview" aria-live="polite"></p>
-          <p class="exp-custom-err" id="expCustomErr" role="alert" hidden></p>
-        </div>
-        <div class="exp-foot-row">
-          <input class="field exp-memo-in" id="expMemo" type="text" placeholder="메모 (선택)" maxlength="120" aria-label="메모">
-          <button class="exp-submit" type="submit"><svg class="ic"><use href="#i-plus"/></svg>기록하기</button>
-        </div>
-      </form>
-    </div>
-    <div class="card exp-list-card">
-      <div class="section-head">
-        <div>
-          <div class="card-t" id="expListTitle">이번 달 지출</div>
-          <div class="card-sub" id="expListSub"></div>
+    <div class="exp-pc-grid">
+      <div class="exp-pc-left">
+        <div class="exp-paper" id="expCard"></div>
+        <div class="card exp-cat-share-card" id="expCatShareCard">
+          <div class="card-t">카테고리별 지출 비중 <span class="exp-trend-cap" id="expCatShareCap">이번 달</span></div>
+          <div id="expCatShare"></div>
         </div>
       </div>
-      <ul class="exp-list" id="expList"></ul>
+      <div class="exp-pc-right">
+        <div class="card exp-form-card">
+          <div class="exp-form-head">
+            <div class="exp-form-title">빠른 지출 입력</div>
+          </div>
+          <form class="exp-form" id="expenseForm" autocomplete="off">
+            <div class="exp-main-row">
+              <div class="exp-amount-box">
+                <input class="exp-amount-in" id="expAmount" type="text" inputmode="numeric" placeholder="금액" maxlength="10" aria-label="금액">
+              </div>
+              <input class="field exp-title-in" id="expTitle" type="text" placeholder="항목명 (예: 저녁 파스타)" maxlength="40" aria-label="항목명">
+              <input class="field exp-date-in" id="expDate" type="date" aria-label="날짜">
+            </div>
+            <div>
+              <div class="exp-label-row">
+                <span class="exp-field-label">카테고리</span>
+                <button class="exp-cat-manage" type="button" data-act="exp-cat-manage" aria-label="지출 카테고리 관리"><svg class="ic"><use href="#i-gear"/></svg> 관리</button>
+              </div>
+              <div class="chips exp-cat-chips" id="expCatChips" role="group" aria-label="카테고리"></div>
+              <input type="hidden" id="expCat" value="food">
+            </div>
+            <div class="exp-split-block">
+              <div class="exp-label-row">
+                <span class="exp-field-label">누가 냈나요?</span>
+                <span class="exp-split-hint" id="expSplitHint" aria-live="polite"></span>
+              </div>
+              <div class="exp-seg" id="expSplitChips" role="group" aria-label="누가 냈나요?"></div>
+              <input type="hidden" id="expSplit" value="half">
+            </div>
+            <div class="exp-custom" id="expCustomRow" hidden>
+              <label class="exp-custom-lbl" for="expCustom" id="expCustomLabel">내 낸 금액</label>
+              <div class="exp-custom-inwrap">
+                <input class="exp-custom-in" id="expCustom" type="text" inputmode="numeric" maxlength="10" placeholder="0" aria-describedby="expCustomPreview expCustomErr">
+                <span class="exp-custom-unit" aria-hidden="true">원</span>
+              </div>
+              <p class="exp-custom-prev" id="expCustomPreview" aria-live="polite"></p>
+              <p class="exp-custom-err" id="expCustomErr" role="alert" hidden></p>
+            </div>
+            <div class="exp-foot-row">
+              <input class="field exp-memo-in" id="expMemo" type="text" placeholder="메모 (선택)" maxlength="120" aria-label="메모">
+              <button class="exp-submit" type="submit"><svg class="ic"><use href="#i-plus"/></svg>기록하기</button>
+            </div>
+          </form>
+        </div>
+        <div class="card exp-list-card">
+          <div class="section-head">
+            <div>
+              <div class="card-t" id="expListTitle">이번 달 지출</div>
+              <div class="card-sub" id="expListSub"></div>
+            </div>
+          </div>
+          <div class="exp-list-tools">
+            <div class="search-box"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input class="field" id="expSearch" type="search" placeholder="지출 검색 (항목·메모·사람)" aria-label="지출 검색" autocomplete="off"></div>
+            <select class="field" id="expFilterCat" aria-label="카테고리로 거르기"><option value="">전체 카테고리</option></select>
+          </div>
+          <ul class="exp-list" id="expList"></ul>
+        </div>
+        <div class="card exp-trend-card">
+          <div class="card-t"><span class="em">📊</span> 월별 추이 <span class="exp-trend-cap">최근 6개월</span></div>
+          <div id="expTrend"></div>
+        </div>
+        <p class="exp-note"><span class="em">💡</span><span>두 기기 모두 이 버전을 한 번 연 뒤 기록해 주세요. 예전 버전이 열려 있으면 새 탭의 지출이 지워질 수 있어요.</span></p>
+      </div>
     </div>
-    <div class="card exp-trend-card">
-      <div class="card-t"><span class="em">📊</span> 월별 추이 <span class="exp-trend-cap">최근 6개월</span></div>
-      <div id="expTrend"></div>
-    </div>
-    <p class="exp-note"><span class="em">💡</span><span>두 기기 모두 이 버전을 한 번 연 뒤 기록해 주세요. 예전 버전이 열려 있으면 새 탭의 지출이 지워질 수 있어요.</span></p>
   </section>
 </main>
 
@@ -1440,7 +1524,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.1.28';
+  var APP_VERSION = '1.2.0';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -5411,6 +5495,9 @@ var App = (function () {
     photoMonth: '',
     /* v1.1.23 · 공용 지출 — 보고 있는 달(YYYY-MM). 빈 값이면 이번 달 */
     expYm: '',
+    /* v1.2.0 · 공용 지출 내역 검색·카테고리 필터 (PC 전용 도구 — 기본 빈 값이면 전체) */
+    expQuery: '',
+    expCatFilter: '',
     search: '',
     searchType: 'all',
     /* v1.1.14 · 전체 검색 기간 필터(YYYY-MM) — 빈 값이면 전체 기간 */
@@ -9139,6 +9226,7 @@ var App = (function () {
     var nowYm = today().slice(0, 7);
     var nameA = state.settings.personA || '진현';
     var nameB = state.settings.personB || '자기';
+    var meKey = expMeKey();
     var s = C.sumMonth(state.expenses, ym, state.expenseCategories);
     var sub = s.count ? ('지출 ' + s.count + '건') : '이번 달 기록이 아직 없어요';
     var cap = ym === nowYm ? '이번 달' : (y + '년 ' + (m0 + 1) + '월');
@@ -9158,9 +9246,58 @@ var App = (function () {
       '<div class="exp-total-sub">' + esc(sub) + '</div>' +
       '<div class="exp-rule"></div>' +
       '<div class="exp-paid">' +
-        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + ' 낸 금액</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenA)) + '</div></div>' +
-        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + ' 낸 금액</div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenB)) + '</div></div>' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + '<span class="exp-paid-suffix"> 낸 금액</span><span class="exp-paid-role' + (meKey === 'a' ? ' me' : '') + '">' + (meKey === 'a' ? '내 부담' : '상대 부담') + '</span></div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenA)) + '</div></div>' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + '<span class="exp-paid-suffix"> 낸 금액</span><span class="exp-paid-role' + (meKey === 'b' ? ' me' : '') + '">' + (meKey === 'b' ? '내 부담' : '상대 부담') + '</span></div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenB)) + '</div></div>' +
+      '</div>' +
+      expSettlePcHtml(s, cap, nameA, nameB);
+  }
+  /* v1.2.0 · PC(≥900px) 전용 정산 방향 한 줄 — 모바일에선 CSS 로 숨긴다(.exp-settle-pc) */
+  function expSettlePcHtml(s, cap, nameA, nameB) {
+    var cls = 'exp-settle exp-settle-pc';
+    var icon = '💸';
+    var txt = '';
+    if (!s.count) { cls += ' muted'; txt = esc(cap) + ' 첫 지출을 기록해 보세요'; }
+    else if (s.netA > 0) { txt = esc(nameB) + ' → ' + esc(nameA) + ' <b>' + esc(C.formatKrw(s.netA)) + '</b> 보내면 정산 끝'; }
+    else if (s.netA < 0) { txt = esc(nameA) + ' → ' + esc(nameB) + ' <b>' + esc(C.formatKrw(-s.netA)) + '</b> 보내면 정산 끝'; }
+    else { cls += ' muted'; icon = '🤝'; txt = '정산할 금액이 없어요'; }
+    return '<div class="' + cls + '" aria-live="polite"><span class="em">' + icon + '</span><span>' + txt + '</span></div>';
+  }
+  /* v1.2.0 · PC 왼쪽 컬럼 — 카테고리별 지출 비중 가로 바 차트 (이번 달 합계 기준 · 상위 6개 + 그 외) */
+  function renderExpenseCatShare() {
+    var box = $('expCatShare');
+    if (!box) return;
+    var ym = expMonth();
+    var y = +ym.slice(0, 4), m0 = +ym.slice(5, 7) - 1;
+    var nowYm = today().slice(0, 7);
+    var cap = ym === nowYm ? '이번 달' : (y + '년 ' + (m0 + 1) + '월');
+    var capEl = $('expCatShareCap');
+    if (capEl) capEl.textContent = cap;
+    var s = C.sumMonth(state.expenses, ym, state.expenseCategories);
+    if (!s.total) { box.innerHTML = '<div class="exp-blank">기록이 쌓이면 카테고리별 비중이 보여요</div>'; return; }
+    var cats = state.expenseCategories || [];
+    var rows = cats.map(function (c) {
+      return { label: c.label, emoji: c.emoji, color: c.color, amount: s.byCat[c.id] || 0 };
+    }).filter(function (r) { return r.amount > 0; }).sort(function (a, b) { return b.amount - a.amount; });
+    var top = rows.slice(0, 6);
+    if (rows.length > 6) {
+      var restAmt = 0;
+      rows.slice(6).forEach(function (r) { restAmt += r.amount; });
+      top.push({ label: '그 외 ' + (rows.length - 6) + '개', emoji: '📦', color: 'slate', amount: restAmt });
+    }
+    var aria = cap + ' 카테고리별 지출 비중: ' + top.map(function (r) { return r.label + ' ' + Math.round(r.amount / s.total * 100) + '%'; }).join(', ');
+    box.innerHTML = '<div class="exp-share-list" role="list" aria-label="' + esc(aria) + '">' + top.map(function (r) {
+      var pct = Math.round(r.amount / s.total * 100);
+      var vars = C.colorVars(r.color);
+      return '<div class="exp-share-row" role="listitem"' + (vars ? ' style="' + esc(vars) + '"' : '') + '>' +
+        '<div class="exp-share-head">' +
+          '<span class="exp-share-em" aria-hidden="true">' + esc(r.emoji) + '</span>' +
+          '<span class="exp-share-nm">' + esc(r.label) + '</span>' +
+          '<span class="exp-share-amt">' + esc(C.formatKrw(r.amount)) + '</span>' +
+          '<span class="exp-share-pct">' + pct + '%</span>' +
+        '</div>' +
+        '<div class="exp-share-track"><i class="exp-share-bar" style="width:' + pct + '%"></i></div>' +
       '</div>';
+    }).join('') + '</div>';
   }
   function renderExpenseList() {
     var ym = expMonth();
@@ -9168,13 +9305,43 @@ var App = (function () {
     var nowYm = today().slice(0, 7);
     var nameA = state.settings.personA || '진현';
     var nameB = state.settings.personB || '자기';
-    var list = C.sortExpenses((state.expenses || []).filter(function (e) { return C.expenseMonthOf(e) === ym; }));
+    var cats = state.expenseCategories || [];
+    var all = C.sortExpenses((state.expenses || []).filter(function (e) { return C.expenseMonthOf(e) === ym; }));
+    /* v1.2.0 · PC 전용 도구(검색·카테고리 필터) — 기본 빈 값이면 전체 그대로(모바일은 도구를 숨긴다) */
+    var q = String(ui.expQuery || '').trim().toLowerCase();
+    var cf = String(ui.expCatFilter || '');
+    if (cf && !cats.some(function (c) { return c.id === cf; })) cf = '';
+    var list = all;
+    if (q || cf) {
+      list = all.filter(function (e) {
+        if (cf && e.cat !== cf) return false;
+        if (!q) return true;
+        var cat = C.expenseCat(e.cat, cats);
+        var hay = [e.title, e.memo, cat.label, e.payer === 'b' ? nameB : nameA, C.formatKrw(e.amount), C.expenseSplitText(e, state.settings)].join(' ').toLowerCase();
+        return hay.indexOf(q) >= 0;
+      });
+    }
+    var sel = $('expFilterCat');
+    if (sel) {
+      var opts = '<option value="">전체 카테고리</option>' + cats.map(function (c) {
+        return '<option value="' + esc(c.id) + '">' + esc(c.emoji + ' ' + c.label) + '</option>';
+      }).join('');
+      if (sel.getAttribute('data-sig') !== opts) { sel.innerHTML = opts; sel.setAttribute('data-sig', opts); }
+      sel.value = cf;
+    }
+    var qEl = $('expSearch');
+    if (qEl && qEl.value !== String(ui.expQuery || '')) qEl.value = String(ui.expQuery || '');
     var titleEl = $('expListTitle'), subEl = $('expListSub');
     if (titleEl) titleEl.textContent = (ym === nowYm ? '이번 달' : (y + '년 ' + (m0 + 1) + '월')) + ' 지출';
-    if (subEl) subEl.textContent = list.length ? (list.length + '건 · 항목을 누르면 수정할 수 있어요') : '';
+    if (subEl) {
+      if (!list.length) subEl.textContent = '';
+      else if (q || cf) subEl.textContent = list.length + '건 / 전체 ' + all.length + '건';
+      else subEl.textContent = list.length + '건 · 항목을 누르면 수정할 수 있어요';
+    }
     var box = $('expList');
     if (!box) return;
-    if (!list.length) { box.innerHTML = '<li class="exp-blank">이번 달 기록이 없어요 · 위에서 첫 지출을 기록해 보세요</li>'; return; }
+    if (!all.length) { box.innerHTML = '<li class="exp-blank">이번 달 기록이 없어요 · 위에서 첫 지출을 기록해 보세요</li>'; return; }
+    if (!list.length) { box.innerHTML = '<li class="exp-blank">조건에 맞는 지출이 없어요 · 검색어나 카테고리를 바꿔 보세요</li>'; return; }
     box.innerHTML = list.map(function (e) {
       var cat = C.expenseCat(e.cat, state.expenseCategories);
       var who = e.payer === 'b' ? nameB : nameA;
@@ -9187,6 +9354,7 @@ var App = (function () {
           '<span class="exp-body"><span class="exp-title">' + esc(e.title) + '</span><span class="exp-meta">' + esc(meta.join(' · ')) + '</span></span>' +
           '<span class="exp-amt">' + esc(C.formatKrw(e.amount)) + '</span>' +
         '</button>' +
+        '<button class="exp-edit" type="button" data-act="edit-expense" data-id="' + esc(e.id) + '" aria-label="' + esc(e.title + ' 수정') + '">' + ic('edit') + '</button>' +
         '<button class="exp-del" type="button" data-act="del-expense" data-id="' + esc(e.id) + '" aria-label="' + esc(e.title + ' 삭제') + '">' + ic('trash') + '</button>' +
         '</li>';
     }).join('');
@@ -9215,6 +9383,7 @@ var App = (function () {
     renderExpenseChips();
     renderExpenseCustom();
     renderExpenseCard();
+    renderExpenseCatShare();
     renderExpenseList();
     renderExpenseTrend();
   }
@@ -10021,6 +10190,7 @@ var App = (function () {
       if (!t || !t.id) return;
       if (t.id === 'reviewSearch') { ui.reviewQuery = t.value; renderReviews(); }
       if (t.id === 'memoSearch') { ui.memoQuery = t.value; renderNotes(); }
+      if (t.id === 'expSearch') { ui.expQuery = t.value; renderExpenseList(); }
       if (t.id === 'globalSearch') { ui.search = t.value; renderSearch(); }
       if (t.id === 'expAmount') { fmtAmountInput(t); renderExpenseCustom(false); }
       if (t.id === 'expCustom') { fmtAmountInput(t); renderExpenseCustom(false); }
@@ -10032,6 +10202,7 @@ var App = (function () {
       if (!t || !t.id) return;
       if (t.id === 'importFile') { importFile(t.files && t.files[0]); return; }
       if (t.id === 'searchMonth') { ui.searchMonth = t.value || ''; renderSearch(); return; }
+      if (t.id === 'expFilterCat') { ui.expCatFilter = t.value || ''; renderExpenseList(); return; }
       if (t.id === 'photoFile') { handlePhotoFiles(t.files); return; }
       if (t.id === 'photoFolderInput') { handlePhotoFiles(t.files); return; }
       if (t.id === 'setTheme') {

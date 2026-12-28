@@ -66,15 +66,17 @@ function main() {
   };
 
   /* ── 버전 · 정적 화면 ───────────────────────────────── */
-  check('버전: APP_VERSION 1.1.28', C.APP_VERSION === '1.1.28', C.APP_VERSION);
+  check('버전: APP_VERSION 1.2.0', C.APP_VERSION === '1.2.0', C.APP_VERSION);
   check('화면: 빠른 입력·수정 모달에 낸 사람 선택칸이 없다 (expPayer / fPayer / exp-payer 없음)',
     html.indexOf('id="expPayer"') < 0 && html.indexOf('expPayerChips') < 0 && html.indexOf('id="fPayer"') < 0 &&
     html.indexOf('exp-payer') < 0 && html.indexOf("'fPayer'") < 0 && html.indexOf('picker(\'fPayer\'') < 0);
   check('화면: 「누가 냈나요?」 라벨이 빠른 입력과 수정 모달에 있다',
     (html.match(/누가 냈나요\?/g) || []).length >= 2, (html.match(/누가 냈나요\?/g) || []).length);
   check('화면: 특정 금액 입력칸은 「내 이름 + 낸 금액」', html.indexOf("meName + ' 낸 금액'") >= 0 && html.indexOf("esc(meName) + ' 낸 금액</label>'") >= 0 && html.indexOf('부담 금액') < 0);
-  check('화면: 정산 부채 줄 제거 (보내면 정산 끝 · 정산할 금액이 없어요 없음)',
-    html.indexOf('보내면 정산 끝') < 0 && html.indexOf('정산할 금액이 없어요') < 0 && html.indexOf('exp-settle muted') < 0);
+  /* v1.2.0 — 정산 방향 한 줄은 PC(≥900px) 전용(.exp-settle-pc)으로만 돌아왔다 · 모바일(<900px)은 숨김 */
+  check('화면: 정산 방향 줄은 PC 전용 (.exp-settle-pc 기본 숨김 · @media 900px 이상에서만 flex)',
+    /\.exp-settle\.exp-settle-pc\{display:none\}/.test(html) && /\.exp-pc-left \.exp-settle-pc\{display:flex/.test(html) &&
+    html.indexOf('expSettlePcHtml') >= 0 && html.indexOf('@media(min-width:900px)') >= 0);
   check('화면: 요약 카드는 「총 지출」 · 두 사람 「낸 금액」 (burdenA · burdenB)',
     html.indexOf("' 총 지출</div>'") >= 0 && html.indexOf('C.formatKrw(s.burdenA)') >= 0 && html.indexOf('C.formatKrw(s.burdenB)') >= 0);
   check('화면: 특정 금액 칸은 기본 숨김 · 모드별 짧은 힌트(긴 설명줄 없음)', html.indexOf('내가 낸 금액 기준으로 자동 계산') >= 0 && html.indexOf('exp-hint') < 0 && html.indexOf('반반 = 둘이 절반씩') < 0);
