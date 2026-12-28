@@ -811,6 +811,9 @@ details.adv[open] summary:after{content:"▴"}
 .toast{position:fixed;left:50%;bottom:calc(80px + var(--bottom-inset));transform:translate(-50%,14px);z-index:120;background:rgba(60,42,49,.94);color:#fff;font-size:12.5px;font-weight:700;padding:9px 15px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(340px,calc(100vw - 48px));text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 :root[data-theme="dark"] .toast{background:rgba(244,233,240,.96);color:#241e2b}
+/* v1.2.1 · 뒤로가기 2번 종료 안내 — 어느 테마에서도 다크 반투명 알약(pointer-events:none 유지) */
+.toast.db-exit{background:rgba(17,24,39,.88);color:#fff;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:root[data-theme="dark"] .toast.db-exit{background:rgba(17,24,39,.88);color:#fff}
 .install-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;border:1px dashed color-mix(in srgb,var(--rose) 35%,transparent);background:var(--rose-soft);margin-bottom:12px;font-size:11.5px;color:var(--ink-2);line-height:1.5}
 .install-bar span{flex:1;min-width:0}
 .install-bar button{flex:none}
@@ -1524,7 +1527,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.2.0';
+  var APP_VERSION = '1.2.1';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -5539,7 +5542,7 @@ var App = (function () {
   function esc(s) { return C.escapeHtml(s); }
   function ic(name, cls) { return '<svg class="' + (cls || 'ic') + '"><use href="#i-' + name + '"/></svg>'; }
   function fill(el, html) { if (el) el.innerHTML = html; }
-  function toast(msg) {
+  function toast(msg, ms, cls) {
     var t = $('toast');
     if (!t) return;
     t.textContent = msg;
@@ -5559,9 +5562,9 @@ var App = (function () {
       }
       t.style.bottom = lift > 0 ? (lift + gap) + 'px' : '';
     } catch (e) { t.style.bottom = ''; }
-    t.className = 'toast on';
+    t.className = 'toast' + (cls ? ' ' + cls : '') + ' on';
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.className = 'toast'; }, 2600);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, ms || 2600);
   }
   function find(coll, id) {
     var list = state[coll] || [];
@@ -10020,7 +10023,7 @@ var App = (function () {
        앱 안에서는 네이티브가 뒤로가기를 맡으므로 history 표시를 두지 않는다(이중 처리 방지). */
   var backNav = { pushed: false, skip: 0, guard: false, armed: false, exitTimer: null };
   var EXIT_GUARD_MS = 2000;
-  var EXIT_GUARD_TOAST = '한 번 더 뒤로가기를 누르면 종료됩니다';
+  var EXIT_GUARD_TOAST = '한 번 더 누르면 종료됩니다';
 
   function backNative() {
     try { return !!(window.CoupleAndroid || window.CoupleDroid); } catch (e) { return false; }
@@ -10047,15 +10050,16 @@ var App = (function () {
     return false;
   }
   /* v1.1.19 · 뒤로가기 2번 종료 가드 — 메인 화면에서 뒤로가기 한 번으로 실수로 닫히지 않게
-       ① 페이지 로드(그리고 첫 터치·클릭·키 입력) 때 가드 히스토리 { __backExitGuard: 1 } 를 하나 쌓는다.
-       ② 메인 화면 첫 뒤로가기 → 토스트 안내, 2초 동안 armed (가드를 다시 세우지 않음).
-       ③ 2초 안에 한 번 더 뒤로가기 → 막지 않고 브라우저 기본 뒤로가기로 페이지를 벗어난다.
-       ④ 2초가 지나면 armed=false, 가드를 다시 세운다.
-       ⑤ 열린 겹(라이트박스·창·설정·검색·달 폴더)이 있으면 종료 대신 한 겹만 닫고 가드를 다시 세운다. */
+       (v1.2.1 웹앱 공통 사양 정비)
+       ① 페이지 로드(그리고 첫 터치·클릭·키 입력) 때 가드 히스토리 { __dbExit: 1 } 를 하나 쌓는다(현재 URL·해시 유지).
+       ② 메인 화면 첫 번째 뒤로가기 → 가드를 다시 세우고 토스트 '한 번 더 누르면 종료됩니다'(2초) 안내.
+       ③ 2초 안에 두 번째 뒤로가기 → 가드를 다시 쌓지 않고 history.back() 으로 페이지를 벗어난다.
+       ④ 2초가 지나면 다시 첫 번째 뒤로가기로 취급한다(토스트 재표시).
+       ⑤ 열린 겹(라이트박스·창·설정·검색·달 폴더)이 있으면 종료 없이 한 겹만 닫고 가드를 다시 세운다. */
   function exitGuardPush() {
     if (backNative() || backNav.guard) return;
     try {
-      history.pushState({ __backExitGuard: 1 }, '');
+      history.pushState({ __dbExit: 1 }, '', location.href);
       backNav.guard = true;
     } catch (e) {}
   }
@@ -10066,18 +10070,15 @@ var App = (function () {
   /* 사용자 입력·창 열기 때 — 가드가 없으면 세운다(Android Chrome history 조작 차단 대비) */
   function exitGuardEnsure() {
     if (backNative()) return;
-    if (backNav.guard && !backNav.armed) return;
-    if (backNav.armed) exitGuardDisarm();
     exitGuardPush();
   }
   function exitGuardArm() {
     exitGuardDisarm();
     backNav.armed = true;
-    toast(EXIT_GUARD_TOAST);
+    toast(EXIT_GUARD_TOAST, EXIT_GUARD_MS, 'db-exit');
     backNav.exitTimer = setTimeout(function () {
       backNav.exitTimer = null;
       backNav.armed = false;
-      exitGuardPush();
     }, EXIT_GUARD_MS);
   }
   /* 겹의 열림·닫힘에 맞춰 브라우저 history 표시를 하나 유지한다 */
@@ -10087,17 +10088,17 @@ var App = (function () {
     try {
       if (open) {
         if (backNav.armed) exitGuardDisarm();
-        if (!backNav.guard) { history.pushState({ __backExitGuard: 1 }, ''); backNav.guard = true; }
+        exitGuardPush();
         if (!backNav.pushed) {
           backNav.pushed = true;
-          history.pushState({ coupleBack: 1 }, '');
+          history.pushState({ coupleBack: 1 }, '', location.href);
         }
       } else if (backNav.pushed) {
         /* 화면에서 직접 닫았으면 우리가 둔 표시도 함께 걷어 낸다(뒤로가기 한 번을 낭비하지 않게) */
         backNav.pushed = false;
         backNav.skip += 1;
         history.back();
-      } else if (!backNav.guard && !backNav.armed) {
+      } else if (!backNav.guard) {
         exitGuardPush();
       }
     } catch (e) {}
@@ -10107,17 +10108,23 @@ var App = (function () {
     if (backNative()) return;
     if (backNav.skip > 0) { backNav.skip -= 1; backNav.pushed = false; return; }
     if (backNav.pushed || backCanStep()) {
+      var poppedMarker = backNav.pushed;
       backNav.pushed = false;
+      if (!poppedMarker) backNav.guard = false;
       if (backStep()) backSync();
+      else if (!poppedMarker) exitGuardPush();
       return;
     }
     /* 열린 겹 없이 가드에서 빠져나온 뒤로가기 */
+    backNav.guard = false;
     if (backNav.armed) {
-      /* 두 번째 뒤로가기 — 막지 않고 브라우저 기본 뒤로가기(종료)에 맡긴다 */
+      /* 두 번째 뒤로가기 — 가드를 다시 쌓지 않고 페이지를 벗어난다 */
       exitGuardDisarm();
+      try { history.back(); } catch (e) {}
       return;
     }
-    if (backNav.guard) backNav.guard = false;
+    /* 첫 번째 뒤로가기 — 가드를 다시 세우고 2초 동안 안내한다 */
+    exitGuardPush();
     exitGuardArm();
   }
   function bindBack() {
