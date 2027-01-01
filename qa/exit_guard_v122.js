@@ -5,7 +5,7 @@
  *   node qa/exit_guard_v122.js
  *
  * 확인하는 것
- *   · 버전 1.2.2 · sw.js 캐시 couple-diary-v1.2.2 · README v1.2.2 · 변경사항-v1.2.2.md
+ *   · 버전 1.2.2 · sw.js 캐시 couple-diary-v1.2.2 · README v1.2.3 · 변경사항-v1.2.2.md
  *   · 페이지 로드 때 pushState 없음 · 입력 5종(pointerdown·touchstart·touchend·click·keydown) trusted만 쌓음
  *   · 로드 직후 trusted:false → 첫 신뢰 입력에서 trusted:true + history.length 정확히 +1 → 2차 입력 중복 push 0
  *   · 1차 뒤로가기 토스트·가드 재설치·유지 → 2차 뒤로가기 history.back() 이탈 → 2초 경과 시 재안내
@@ -34,9 +34,9 @@ function sliceBetween(src, startToken, endToken, from) {
 }
 
 /* ── 버전 · 캐시 ─────────────────────────────────── */
-check("버전: APP_VERSION 1.2.2", html.indexOf("var APP_VERSION = '1.2.2'") >= 0 && html.indexOf("var APP_VERSION = '1.2.1'") < 0);
-check("캐시: sw.js couple-diary-v1.2.2", sw.indexOf("const CACHE = 'couple-diary-v1.2.2'") >= 0 && sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") < 0);
-check('README v1.2.2', readme.indexOf('커플 다이어리 v1.2.2') >= 0 && readme.indexOf('뒤로가기 2번 종료') >= 0);
+check("버전: APP_VERSION 1.2.3", html.indexOf("var APP_VERSION = '1.2.3'") >= 0 && html.indexOf("var APP_VERSION = '1.2.1'") < 0);
+check("캐시: sw.js couple-diary-v1.2.3", sw.indexOf("const CACHE = 'couple-diary-v1.2.3'") >= 0 && sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") < 0);
+check('README v1.2.3', readme.indexOf('커플 다이어리 v1.2.3') >= 0 && readme.indexOf('뒤로가기 2번 종료') >= 0);
 check('변경사항-v1.2.2.md 있음', fs.existsSync(path.join(ROOT, '변경사항-v1.2.2.md')));
 
 /* ── 정적 규칙 ───────────────────────────────────── */

@@ -72,9 +72,10 @@ function main() {
   const ver = String(C.APP_VERSION || '').split('.').map(Number);
   check('버전: APP_VERSION 1.1.25 이상', ver[0] > 1 || (ver[0] === 1 && (ver[1] > 1 || (ver[1] === 1 && ver[2] >= 25))), C.APP_VERSION);
   check('저장 버전: version 2 유지', C.VERSION === 2);
-  check('정산 버튼 4종: 반반 · 나 · 상대 · 특정 금액',
+  check('정산 버튼 4종: 반반 · 진현 · 희연 · 특정 금액 (v1.2.3 이름)',
     C.EXPENSE_SPLIT_OPTIONS.map((s) => s.key).join(',') === 'half,me,you,custom' &&
-    C.EXPENSE_SPLIT_OPTIONS.map((s) => s.label).join(',') === '반반,나,상대,특정 금액', C.EXPENSE_SPLIT_OPTIONS);
+    C.expenseSplitOptions(S, 'a').map((s) => s.label).join(',') === '반반,진현,희연,특정 금액' &&
+    C.expenseSplitOptions(S, 'b').map((s) => s.label).join(',') === '반반,희연,진현,특정 금액', C.expenseSplitOptions(S, 'a'));
   check('저장값 4종: half · other · exclude · custom (기존 키 유지)',
     C.EXPENSE_SPLITS.map((s) => s.key).join(',') === 'half,other,exclude,custom', C.EXPENSE_SPLITS.map((s) => s.key));
   check('expSplitIntent: 모르는 값은 half', C.expSplitIntent('zzz') === 'half' && C.expSplitIntent('') === 'half' && C.expSplitIntent(null) === 'half');

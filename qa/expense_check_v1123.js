@@ -73,7 +73,9 @@ function main() {
   check('카테고리: 모르는 키는 기타', C.expenseCat('nope').key === 'etc' && C.expenseCat('cafe').label === '카페·간식');
   check('정산 옵션(저장값): 반반 · 상대 전액 · 정산 제외 · 특정 금액', C.EXPENSE_SPLITS.map((s) => s.key).join(',') === 'half,other,exclude,custom' && C.EXPENSE_SPLITS.map((s) => s.label).join(',') === '반반,상대 전액,정산 제외,특정 금액', C.EXPENSE_SPLITS);
   /* v1.1.25 · 화면 버튼 4종 */
-  check('정산 버튼(v1.1.25): 반반 · 나 · 상대 · 특정 금액', C.EXPENSE_SPLIT_OPTIONS.map((s) => s.key).join(',') === 'half,me,you,custom' && C.EXPENSE_SPLIT_OPTIONS.map((s) => s.label).join(',') === '반반,나,상대,특정 금액', C.EXPENSE_SPLIT_OPTIONS);
+  const splitOptsA = C.expenseSplitOptions({ personA: '진현', personB: '희연' }, 'a');
+  const splitOptsB = C.expenseSplitOptions({ personA: '진현', personB: '희연' }, 'b');
+  check('정산 버튼(v1.1.25 · v1.2.3 두 사람 이름): 반반 · 진현 · 희연 · 특정 금액 (me=b 면 반반 · 희연 · 진현 · 특정 금액)', C.EXPENSE_SPLIT_OPTIONS.map((s) => s.key).join(',') === 'half,me,you,custom' && splitOptsA.map((s) => s.label).join(',') === '반반,진현,희연,특정 금액' && splitOptsB.map((s) => s.label).join(',') === '반반,희연,진현,특정 금액', splitOptsA);
   check('정산 옵션: 모르는 키는 반반', C.expenseSplit('zzz').key === 'half');
   check('목록 키: LIST_KEYS 에 expenses 포함', C.LIST_KEYS.indexOf('expenses') >= 0 && C.LIST_KEYS[C.LIST_KEYS.length - 1] === 'expenses');
   const ver = String(C.APP_VERSION || '').split('.').map(Number);

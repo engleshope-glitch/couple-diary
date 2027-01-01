@@ -66,9 +66,9 @@ function main() {
   const pcWide = iMedia >= 0 ? pcCss.slice(iMedia) : '';
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check("버전: APP_VERSION 1.2.2", html.indexOf("var APP_VERSION = '1.2.2'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
-  check("캐시: sw.js couple-diary-v1.2.2", sw.indexOf("const CACHE = 'couple-diary-v1.2.2'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.2 + v1.2.0 요약', readme.indexOf('커플 다이어리 v1.2.2') >= 0 && readme.indexOf('PC(≥900px) 2열 대시보드') >= 0);
+  check("버전: APP_VERSION 1.2.3", html.indexOf("var APP_VERSION = '1.2.3'") >= 0 && html.indexOf("var APP_VERSION = '1.1.28'") < 0);
+  check("캐시: sw.js couple-diary-v1.2.3", sw.indexOf("const CACHE = 'couple-diary-v1.2.3'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.3 + v1.2.0 요약', readme.indexOf('커플 다이어리 v1.2.3') >= 0 && readme.indexOf('PC(≥900px) 2열 대시보드') >= 0);
 
   /* ── PC 셸 1160px ─────────────────────────────────── */
   check('PC 셸: topbar·pc-tabs·status-stack·dday-wrap·app-main 최대 1160px (@media 900px)',
@@ -116,7 +116,7 @@ function main() {
   check('PC 비중 카드: 900px 이상에서 표시 · 가로 바(.exp-share-bar) CSS',
     pcWide.indexOf('.exp-cat-share-card{display:block}') >= 0 && pcBase.indexOf('.exp-share-track{height:8px;border-radius:99px;background:var(--card-2);overflow:hidden}') >= 0 &&
     pcBase.indexOf('.exp-share-bar{display:block;height:100%;border-radius:99px;background:var(--c,var(--rose));min-width:4px}') >= 0);
-  check('PC 요약 카드: 총 지출 36px · 내 부담/상대 부담 배지 · 낸 금액 접미 숨김 · 정산 줄 flex',
+  check('PC 요약 카드: 총 지출 36px · 이름 부담 배지 · 낸 금액 접미 숨김 · 정산 줄 flex',
     pcWide.indexOf('.exp-pc-left .exp-total{font-size:36px}') >= 0 && pcWide.indexOf('.exp-pc-left .exp-paid-suffix{display:none}') >= 0 &&
     pcWide.indexOf('.exp-pc-left .exp-paid-role{display:inline-flex') >= 0 && pcWide.indexOf('.exp-pc-left .exp-settle-pc{display:flex') >= 0);
   check('PC 빠른 입력: 금액 열 clamp(150px,16vw,190px) · 항목명 1fr · 날짜 150px (760px 190/1fr/160 규칙은 유지)',
@@ -143,9 +143,11 @@ function main() {
 
   const iCardFn = html.indexOf('function renderExpenseCard()');
   const cardFn = html.slice(iCardFn, html.indexOf('function expSettlePcHtml(', iCardFn));
-  check('요약 카드: 총 지출·burdenA·burdenB 유지 + 내 부담/상대 부담 배지(meKey 기준)',
+  check('요약 카드: 총 지출·burdenA·burdenB 유지 + 이름 부담 배지(진현 부담 · 희연 부담, meKey 로 내 쪽 강조)',
     cardFn.indexOf("' 총 지출</div>'") >= 0 && cardFn.indexOf('C.formatKrw(s.burdenA)') >= 0 && cardFn.indexOf('C.formatKrw(s.burdenB)') >= 0 &&
-    cardFn.indexOf("(meKey === 'a' ? '내 부담' : '상대 부담')") >= 0 && cardFn.indexOf("(meKey === 'b' ? '내 부담' : '상대 부담')") >= 0 &&
+    cardFn.indexOf("esc(nameA) + ' 부담</span>") >= 0 && cardFn.indexOf("esc(nameB) + ' 부담</span>") >= 0 &&
+    cardFn.indexOf("(meKey === 'a' ? ' me' : '')") >= 0 && cardFn.indexOf("(meKey === 'b' ? ' me' : '')") >= 0 &&
+    cardFn.indexOf('내 부담') < 0 && cardFn.indexOf('상대 부담') < 0 &&
     cardFn.indexOf('expSettlePcHtml(s, cap, nameA, nameB)') >= 0);
 
   const iSettle = html.indexOf('function expSettlePcHtml(');
