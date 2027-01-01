@@ -1527,7 +1527,7 @@ var CoupleCore = (function () {
   'use strict';
 
   var APP_ID = 'jinhyun-couple';
-  var APP_VERSION = '1.2.2';
+  var APP_VERSION = '1.2.3';
   var VERSION = 2;
   var STORE_KEY = 'jinhyun.couple.v1';
   /* v1.1.8 · 이 기기의 고유 ID. 공용 계정 한 줄(couple_state)을 두 기기가 함께 쓰므로
@@ -1632,13 +1632,45 @@ var CoupleCore = (function () {
     { key: 'exclude', label: '정산 제외', hint: '총액에는 넣고 정산에서는 빼요' },
     { key: 'custom', label: '특정 금액', hint: '내 부담액을 직접 입력해요' }
   ];
-  /* 화면 버튼 4개 — 「나 / 상대」는 이 기기를 보는 사람(settings.me) 기준. */
+  /* 화면 버튼 4개 — v1.2.3 · 「나 / 상대」 대신 두 사람 이름(설정의 우리 이름 · 호칭: 진현 · 희연)으로 보여 준다.
+     버튼 값(key) half/me/you/custom 과 저장값(payer·split)은 그대로 — 기존 기록과 100% 호환된다.
+     {me} = 이 기기를 보는 사람(settings.me) 이름, {other} = 그 상대 이름. */
   var EXPENSE_SPLIT_OPTIONS = [
-    { key: 'half', label: '반반', hint: '둘이 절반씩 · 홀수 1원은 낸 사람(나)이 부담', short: '둘이 절반씩' },
-    { key: 'me', label: '나', hint: '내가 전액 냈어요', short: '내가 전액' },
-    { key: 'you', label: '상대', hint: '상대가 전액 냈어요', short: '상대가 전액' },
-    { key: 'custom', label: '특정 금액', hint: '내가 낸 금액을 직접 입력해요', short: '내가 낸 금액 기준으로 자동 계산' }
+    { key: 'half', label: '반반', hint: '둘이 절반씩 · 홀수 1원은 낸 사람이 부담', short: '둘이 절반씩' },
+    { key: 'me', label: '{me}', hint: '{me} 전액 냈어요', short: '{me} 전액' },
+    { key: 'you', label: '{other}', hint: '{other} 전액 냈어요', short: '{other} 전액' },
+    { key: 'custom', label: '특정 금액', hint: '{me} 낸 금액을 직접 입력해요', short: '{me} 낸 금액 기준으로 자동 계산' }
   ];
+  /* 이름 끝 받침에 따라 '이' / '가' (진현이 · 희연이 · 자기가) */
+  function nameJosaI(name) {
+    var s = String(name || '').replace(/\s+$/, '');
+    if (!s) return '가';
+    var code = s.charCodeAt(s.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return '가';
+    return (code - 0xAC00) % 28 > 0 ? '이' : '가';
+  }
+  /* v1.2.3 · 「누가 냈나요?」 4버튼 문구를 설정의 두 사람 이름으로 채운다.
+     meKey = 이 기기를 보는 사람('a'|'b') — 그 사람 이름이 me 버튼, 다른 사람 이름이 you 버튼. */
+  function expenseSplitOptions(settings, meKey) {
+    var st = settings || {};
+    var nameA = clean(st.personA, 10) || PERSON_DEFAULTS.a;
+    var nameB = clean(st.personB, 10) || PERSON_DEFAULTS.b;
+    var me = meKey === 'b' ? 'b' : 'a';
+    var meName = me === 'a' ? nameA : nameB;
+    var otherName = me === 'a' ? nameB : nameA;
+    return EXPENSE_SPLIT_OPTIONS.map(function (s) {
+      var label = s.label === '{me}' ? meName : (s.label === '{other}' ? otherName : s.label);
+      var hint = s.hint;
+      if (s.key === 'me') hint = meName + nameJosaI(meName) + ' 전액 냈어요';
+      else if (s.key === 'you') hint = otherName + nameJosaI(otherName) + ' 전액 냈어요';
+      else if (s.key === 'custom') hint = meName + ' 낸 금액을 직접 입력해요';
+      var short = s.short;
+      if (s.key === 'me') short = meName + nameJosaI(meName) + ' 전액';
+      else if (s.key === 'you') short = otherName + nameJosaI(otherName) + ' 전액';
+      else if (s.key === 'custom') short = meName + ' 낸 금액 기준으로 자동 계산';
+      return { key: s.key, label: label, hint: hint, short: short };
+    });
+  }
   /* v1.1.24 · 지출 카테고리 관리 — 기본 6종에서 출발해 추가·이름/색 변경·삭제를 기억한다.
      기본 6종은 v1.1.23 의 키(food·cafe·date·trip·gift·etc)를 그대로 id 로 써서 기존 지출이 그대로 붙는다.
      새 카테고리 id 는 'ec…', 지운 카테고리는 tombstones 로 기록해 다른 기기에서 되살아나지 않는다.
@@ -3829,7 +3861,7 @@ var CoupleCore = (function () {
         }
         var ec = expenseCat(e.cat, s.expenseCategories);
         var spLabel = expenseSplitText(e, s.settings);
-        var payerName = e.payer === 'b' ? (s.settings.personB || '상대') : (s.settings.personA || '나');
+        var payerName = e.payer === 'b' ? (s.settings.personB || PERSON_DEFAULTS.b) : (s.settings.personA || PERSON_DEFAULTS.a);
         lines.push('- ' + e.date + ' · ' + ec.emoji + ' ' + e.title + ' [' + ec.label + ' · ' + payerName + ' · ' + spLabel + '] ' + formatKrw(e.amount));
         if (e.memo) lines.push('    ' + indent(e.memo));
       });
@@ -3927,6 +3959,7 @@ var CoupleCore = (function () {
     dataSignature: dataSignature, parseImport: parseImport,
     /* v1.1.23 · 공용 지출 — 카테고리·정산 규칙·월 합계·추이 */
     EXPENSE_CATS: EXPENSE_CATS, EXPENSE_SPLITS: EXPENSE_SPLITS, EXPENSE_SPLIT_OPTIONS: EXPENSE_SPLIT_OPTIONS,
+    expenseSplitOptions: expenseSplitOptions, nameJosaI: nameJosaI,
     EXPENSE_CAT_MAX: EXPENSE_CAT_MAX, EXPENSE_CAT_NAME_MAX: EXPENSE_CAT_NAME_MAX, EXPENSE_CAT_EMOJI: EXPENSE_CAT_EMOJI, EXPENSE_CAT_SEED_STAMP: EXPENSE_CAT_SEED_STAMP,
     expCatId: expCatId, expCatColor: expCatColor, normalizeExpenseCats: normalizeExpenseCats, expenseSeedCats: expenseSeedCats, expenseCatCount: expenseCatCount,
     expenseCatValidate: expenseCatValidate, expenseCatNewId: expenseCatNewId,
@@ -9156,7 +9189,7 @@ var App = (function () {
     if (splitBox) {
       var scur = C.expSplitIntent(val('expSplit'));
       var splitHid = $('expSplit'); if (splitHid) splitHid.value = scur;
-      splitBox.innerHTML = C.EXPENSE_SPLIT_OPTIONS.map(function (s) {
+      splitBox.innerHTML = C.expenseSplitOptions(state.settings, expMeKey()).map(function (s) {
         var on = s.key === scur;
         return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="exp-split" data-hid="expSplit" data-val="' + esc(s.key) + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(s.hint) + '">' + esc(s.label) + '</button>';
       }).join('');
@@ -9168,7 +9201,7 @@ var App = (function () {
     var el = $('expSplitHint');
     if (!el) return;
     var cur = C.expSplitIntent(val('expSplit'));
-    var opts = C.EXPENSE_SPLIT_OPTIONS || [];
+    var opts = C.expenseSplitOptions(state.settings, expMeKey());
     var txt = '';
     for (var i = 0; i < opts.length; i += 1) if (opts[i].key === cur) txt = opts[i].short || opts[i].hint || '';
     el.textContent = txt;
@@ -9249,8 +9282,8 @@ var App = (function () {
       '<div class="exp-total-sub">' + esc(sub) + '</div>' +
       '<div class="exp-rule"></div>' +
       '<div class="exp-paid">' +
-        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + '<span class="exp-paid-suffix"> 낸 금액</span><span class="exp-paid-role' + (meKey === 'a' ? ' me' : '') + '">' + (meKey === 'a' ? '내 부담' : '상대 부담') + '</span></div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenA)) + '</div></div>' +
-        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + '<span class="exp-paid-suffix"> 낸 금액</span><span class="exp-paid-role' + (meKey === 'b' ? ' me' : '') + '">' + (meKey === 'b' ? '내 부담' : '상대 부담') + '</span></div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenB)) + '</div></div>' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameA) + '<span class="exp-paid-suffix"> 낸 금액</span><span class="exp-paid-role' + (meKey === 'a' ? ' me' : '') + '">' + esc(nameA) + ' 부담</span></div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenA)) + '</div></div>' +
+        '<div class="exp-paid-col"><div class="exp-paid-name">' + esc(nameB) + '<span class="exp-paid-suffix"> 낸 금액</span><span class="exp-paid-role' + (meKey === 'b' ? ' me' : '') + '">' + esc(nameB) + ' 부담</span></div><div class="exp-paid-amt">' + esc(C.formatKrw(s.burdenB)) + '</div></div>' +
       '</div>' +
       expSettlePcHtml(s, cap, nameA, nameB);
   }
@@ -9441,7 +9474,7 @@ var App = (function () {
     var curIntent = e ? C.expenseSplitEditIntent(e.split, cur.payer, meKey) : 'half';
     var entered = e ? C.expenseCustomEditValue(e, meKey) : 0;
     var meName = meKey === 'a' ? nameA : nameB;
-    var splitOpts = C.EXPENSE_SPLIT_OPTIONS.map(function (s) { return { value: s.key, label: esc(s.label) }; });
+    var splitOpts = C.expenseSplitOptions(state.settings, meKey).map(function (s) { return { value: s.key, label: esc(s.label) }; });
     var body = '<div class="field-grid">' +
         '<div class="field-row"><label for="fAmount">금액</label><input class="field exp-amount" id="fAmount" type="text" inputmode="numeric" maxlength="10" value="' + esc(e ? C.formatWon(e.amount) : '') + '" placeholder="0"></div>' +
         inputRow('날짜', 'fDate', cur.date, { type: 'date' }) +

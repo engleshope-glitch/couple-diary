@@ -31,9 +31,9 @@ function main() {
   const formBlock = html.slice(iForm, html.indexOf('</form>', iForm));
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check('버전: APP_VERSION 1.2.2', html.indexOf("var APP_VERSION = '1.2.2'") >= 0);
-  check('캐시: sw.js couple-diary-v1.2.2', sw.indexOf("const CACHE = 'couple-diary-v1.2.2'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.2', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').indexOf('v1.2.2') >= 0);
+  check('버전: APP_VERSION 1.2.3', html.indexOf("var APP_VERSION = '1.2.3'") >= 0);
+  check('캐시: sw.js couple-diary-v1.2.3', sw.indexOf("const CACHE = 'couple-diary-v1.2.3'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.3', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').indexOf('v1.2.3') >= 0);
 
   /* ── 헤더 · 서브문구 제거 ───────────────────────────── */
   check('헤더: exp-form-head · 「빠른 지출 입력」 · 서브문구 없음',
@@ -79,8 +79,8 @@ function main() {
     formBlock.indexOf('id="expSplitHint"') >= 0 && formBlock.indexOf('반반 = 둘이 절반씩') < 0);
   const iOpts = html.indexOf('var EXPENSE_SPLIT_OPTIONS = [');
   const optBlock = html.slice(iOpts, html.indexOf('];', iOpts));
-  check('모드별 short 힌트 4종', optBlock.indexOf("short: '둘이 절반씩'") >= 0 && optBlock.indexOf("short: '내가 전액'") >= 0 &&
-    optBlock.indexOf("short: '상대가 전액'") >= 0 && optBlock.indexOf("short: '내가 낸 금액 기준으로 자동 계산'") >= 0);
+  check('모드별 short 힌트 4종 (v1.2.3 이름 자리표시자 {me} · {other})', optBlock.indexOf("short: '둘이 절반씩'") >= 0 && optBlock.indexOf("short: '{me} 전액'") >= 0 &&
+    optBlock.indexOf("short: '{other} 전액'") >= 0 && optBlock.indexOf("short: '{me} 낸 금액 기준으로 자동 계산'") >= 0);
   check('syncExpSplitHint 가 expSplitHint 를 채우고 exp-split·초기 렌더에서 불린다',
     html.indexOf('function syncExpSplitHint()') >= 0 && html.indexOf("var el = $('expSplitHint')") >= 0 &&
     (html.match(/syncExpSplitHint\(\)/g) || []).length >= 2);
