@@ -34,9 +34,9 @@ function sliceBetween(src, startToken, endToken, from) {
 }
 
 /* ── 버전 · 캐시 ─────────────────────────────────── */
-check("버전: APP_VERSION 1.2.3", html.indexOf("var APP_VERSION = '1.2.3'") >= 0 && html.indexOf("var APP_VERSION = '1.2.1'") < 0);
-check("캐시: sw.js couple-diary-v1.2.3", sw.indexOf("const CACHE = 'couple-diary-v1.2.3'") >= 0 && sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") < 0);
-check('README v1.2.3', readme.indexOf('커플 다이어리 v1.2.3') >= 0 && readme.indexOf('뒤로가기 2번 종료') >= 0);
+check("버전: APP_VERSION 1.2.4", html.indexOf("var APP_VERSION = '1.2.4'") >= 0 && html.indexOf("var APP_VERSION = '1.2.1'") < 0);
+check("캐시: sw.js couple-diary-v1.2.4", sw.indexOf("const CACHE = 'couple-diary-v1.2.4'") >= 0 && sw.indexOf("const CACHE = 'couple-diary-v1.2.1'") < 0);
+check('README v1.2.4', readme.indexOf('커플 다이어리 v1.2.4') >= 0 && readme.indexOf('뒤로가기 2번 종료') >= 0);
 
 /* ── 공통 사양 ───────────────────────────────────── */
 check('종료 토스트 문구 「한 번 더 누르면 종료됩니다」', html.indexOf("var EXIT_GUARD_TOAST = '한 번 더 누르면 종료됩니다';") >= 0);

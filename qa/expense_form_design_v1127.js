@@ -31,9 +31,9 @@ function main() {
   const formBlock = html.slice(iForm, html.indexOf('</form>', iForm));
 
   /* ── 버전 · 캐시 ─────────────────────────────────── */
-  check('버전: APP_VERSION 1.2.3', html.indexOf("var APP_VERSION = '1.2.3'") >= 0);
-  check('캐시: sw.js couple-diary-v1.2.3', sw.indexOf("const CACHE = 'couple-diary-v1.2.3'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
-  check('README v1.2.3', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').indexOf('v1.2.3') >= 0);
+  check('버전: APP_VERSION 1.2.4', html.indexOf("var APP_VERSION = '1.2.4'") >= 0);
+  check('캐시: sw.js couple-diary-v1.2.4', sw.indexOf("const CACHE = 'couple-diary-v1.2.4'") >= 0 && sw.indexOf('couple-diary-v1.1.28') < 0);
+  check('README v1.2.4', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8').indexOf('v1.2.4') >= 0);
 
   /* ── 헤더 · 서브문구 제거 ───────────────────────────── */
   check('헤더: exp-form-head · 「빠른 지출 입력」 · 서브문구 없음',

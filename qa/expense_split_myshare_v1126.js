@@ -66,7 +66,7 @@ function main() {
   };
 
   /* ── 버전 · 정적 화면 ───────────────────────────────── */
-  check('버전: APP_VERSION 1.2.3', C.APP_VERSION === '1.2.3', C.APP_VERSION);
+  check('버전: APP_VERSION 1.2.4', C.APP_VERSION === '1.2.4', C.APP_VERSION);
   check('화면: 빠른 입력·수정 모달에 낸 사람 선택칸이 없다 (expPayer / fPayer / exp-payer 없음)',
     html.indexOf('id="expPayer"') < 0 && html.indexOf('expPayerChips') < 0 && html.indexOf('id="fPayer"') < 0 &&
     html.indexOf('exp-payer') < 0 && html.indexOf("'fPayer'") < 0 && html.indexOf('picker(\'fPayer\'') < 0);
