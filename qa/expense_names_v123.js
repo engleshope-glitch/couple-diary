@@ -5,7 +5,7 @@
  *   node qa/expense_names_v123.js
  *
  * 확인하는 것
- *   · 버전 1.2.3 · sw.js 캐시 couple-diary-v1.2.3 · README v1.2.3 · 변경사항-v1.2.3.md
+ *   · 버전 1.2.3 · sw.js 캐시 couple-diary-v1.2.3 · README v1.2.4 · 변경사항-v1.2.3.md
  *   · 「누가 냈나요?」 4버튼 라벨: 반반 · {이 기기 사람 이름} · {다른 사람 이름} · 특정 금액
  *       me=a → 반반 · 진현 · 희연 · 특정 금액 / me=b → 반반 · 희연 · 진현 · 특정 금액
  *   · 버튼 값(key) half/me/you/custom 과 저장값(payer·split)은 v1.1.26 그대로 — 기존 기록 100% 호환
@@ -68,9 +68,9 @@ function main() {
   }, o || {});
 
   /* ── 버전 · 파일 ─────────────────────────────────────── */
-  check('버전: APP_VERSION 1.2.3', C.APP_VERSION === '1.2.3' && html.indexOf("var APP_VERSION = '1.2.3'") >= 0, C.APP_VERSION);
-  check('캐시: sw.js couple-diary-v1.2.3', sw.indexOf("const CACHE = 'couple-diary-v1.2.3'") >= 0 && sw.indexOf("couple-diary-v1.2.2'") < 0);
-  check('README v1.2.3 · 변경사항-v1.2.3.md 있음', readme.indexOf('커플 다이어리 v1.2.3') >= 0 && fs.existsSync(path.join(ROOT, '변경사항-v1.2.3.md')));
+  check('버전: APP_VERSION 1.2.4', C.APP_VERSION === '1.2.4' && html.indexOf("var APP_VERSION = '1.2.4'") >= 0, C.APP_VERSION);
+  check('캐시: sw.js couple-diary-v1.2.4', sw.indexOf("const CACHE = 'couple-diary-v1.2.4'") >= 0 && sw.indexOf("couple-diary-v1.2.2'") < 0);
+  check('README v1.2.4 · 변경사항-v1.2.3.md 있음', readme.indexOf('커플 다이어리 v1.2.4') >= 0 && fs.existsSync(path.join(ROOT, '변경사항-v1.2.3.md')));
 
   /* ── 정적: 버튼 라벨·사용처 ──────────────────────────── */
   const iOpts = html.indexOf('var EXPENSE_SPLIT_OPTIONS = [');
